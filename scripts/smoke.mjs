@@ -123,3 +123,26 @@ expect(
   'the expense is pulled back',
 );
 socket.close();
+
+// Receipts: a signed upload through nginx, verified by the worker, read back by signed URL.
+const receiptId = randomUUID();
+const receipts = `/groups/${groupId}/receipts`;
+const signed = (await call('POST', receipts, { id: receiptId }, token)).body;
+const photo = Buffer.from(
+  '/9j/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/9oACAEBAAA/AH//2Q==',
+  'base64',
+);
+const form = new FormData();
+for (const [key, value] of Object.entries(signed.fields)) form.append(key, value);
+form.append('file', new Blob([photo], { type: 'image/jpeg' }));
+const uploaded = await fetch(signed.url, { method: 'POST', body: form });
+expect(uploaded.status === 204, 'a photo uploads through nginx');
+await call('POST', `${receipts}/${receiptId}/uploaded`, undefined, token);
+let link;
+for (let attempt = 0; attempt < 100 && link?.status !== 200; attempt += 1) {
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  link = await call('GET', `${receipts}/${receiptId}/url`, undefined, token);
+}
+expect(link.status === 200, 'the worker verifies it');
+expect((await fetch(link.body.url)).status === 200, 'the signed link serves the photo');
+expect((await fetch(link.body.url.split('?')[0])).status === 403, 'the bucket is private');

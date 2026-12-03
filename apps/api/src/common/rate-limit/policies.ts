@@ -4,7 +4,7 @@ import type { Env } from '../../config/env';
 import type { Limit } from './limiter';
 
 export type Identity = { readonly userId: string; readonly deviceId: string };
-export type PolicyName = 'login' | 'register' | 'refresh' | 'invite' | 'sync';
+export type PolicyName = 'login' | 'register' | 'refresh' | 'invite' | 'sync' | 'upload';
 
 type Bucket = { readonly key: string; readonly limit: Limit };
 export type Policy = {
@@ -56,6 +56,18 @@ export const createPolicies = (env: Env): Record<PolicyName, Policy> => {
     invite: {
       onOutage: 'memory',
       buckets: byIp('invite', env.RL_INVITE_IP_MAX, env.RL_INVITE_IP_WINDOW_SEC),
+    },
+    upload: {
+      onOutage: 'open',
+      buckets: (_req, who) =>
+        who
+          ? [
+              {
+                key: `upload:user:${who.userId}`,
+                limit: { max: env.RL_UPLOAD_USER_MAX, windowSec: env.RL_UPLOAD_USER_WINDOW_SEC },
+              },
+            ]
+          : [],
     },
     sync: {
       onOutage: 'open',

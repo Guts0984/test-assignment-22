@@ -46,6 +46,7 @@ const endpoints: { path: string; method?: string; valid: Record<string, unknown>
   { path: '/groups', valid: group },
   { path: '/sync/push', valid: { deviceId: randomUUID(), mutations: [{ id: randomUUID() }] } },
   { path: '/sync/pull', valid: { cursors: {} } },
+  { path: '/groups/:groupId/receipts', valid: { id: randomUUID() } },
   {
     path: '/devices/current',
     method: 'PUT',
@@ -73,7 +74,7 @@ describe('malformed input', () => {
   it.each(endpoints)('$path rejects every broken body with a coded error', async (endpoint) => {
     const method = endpoint.method ?? 'POST';
     const send = (options: Parameters<Account['http']['send']>[2]) =>
-      user.http.send(method, endpoint.path, options);
+      user.http.send(method, endpoint.path.replace(':groupId', groupId), options);
 
     for (const [label, body] of bad) {
       const reply = await send({ body });

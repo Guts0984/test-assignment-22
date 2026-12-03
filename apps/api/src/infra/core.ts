@@ -3,6 +3,7 @@ import { Global, Module, type DynamicModule } from '@nestjs/common';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createDb, type Db } from '@kitty/db/client';
 import { httpRate, type RateLookup } from '@kitty/db/seed/seed';
+import { createStorage, type Storage } from '@kitty/db/storage';
 import Redis from 'ioredis';
 import type { Env } from '../config/env';
 import { createLogger, type Logger } from '../common/logger';
@@ -26,6 +27,7 @@ export type Core = {
   readonly realtime: Realtime;
   readonly rates: RateLookup;
   readonly jobs: Jobs;
+  readonly storage: Storage;
   /** SQL statements of the current request, for QUERY_COUNTER. */
   readonly queries: AsyncLocalStorage<{ count: number }>;
   readonly close: () => Promise<void>;
@@ -65,6 +67,13 @@ export const createCore = (env: Env, overrides: CoreOverrides = {}): Core => {
     realtime,
     rates: httpRate(env.RATES_URL),
     jobs,
+    storage: createStorage({
+      endpoint: env.S3_ENDPOINT,
+      region: env.S3_REGION,
+      bucket: env.S3_BUCKET,
+      accessKey: env.MINIO_ROOT_USER,
+      secretKey: env.MINIO_ROOT_PASSWORD,
+    }),
     queries,
     close: async () => {
       await realtime.close();

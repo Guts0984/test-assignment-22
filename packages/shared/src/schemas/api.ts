@@ -62,3 +62,11 @@ export const invitePreviewSchema = z.strictObject({
   alreadyMember: z.boolean(),
 });
 export const inviteCodeSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+
+export const receiptCreateSchema = z.strictObject({ id: idSchema });
+export const receiptUploadSchema = z.object({
+  url: z.string(),
+  fields: z.record(z.string(), z.string()),
+  maxBytes: z.number().int(),
+});
+export const receiptUrlSchema = z.object({ url: z.string(), expiresInSec: z.number().int() });

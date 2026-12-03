@@ -44,6 +44,10 @@ export const testEnv = (databaseUrl: string, overrides: Record<string, string> =
     QUEUE_PREFIX: `test-${randomBytes(6).toString('hex')}`,
     RATES_URL: `http://127.0.0.1:${process.env.RATES_HOST_PORT ?? '4001'}`,
     QUERY_COUNTER: 'true',
+    MINIO_ROOT_USER: process.env.MINIO_ROOT_USER ?? '',
+    MINIO_ROOT_PASSWORD: process.env.MINIO_ROOT_PASSWORD ?? '',
+    S3_ENDPOINT: `http://127.0.0.1:${process.env.MINIO_HOST_PORT ?? '9000'}`,
+    PUBLIC_UPLOAD_ORIGINS: `http://127.0.0.1:${process.env.MINIO_HOST_PORT ?? '9000'}`,
     // No proxy in front: X-Forwarded-For from a client must be ignored.
     TRUSTED_PROXY_CIDRS: '10.255.255.1/32',
     ...loose,

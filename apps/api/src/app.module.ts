@@ -5,6 +5,7 @@ import { CoreModule, type Core } from './infra/core';
 import { AuthModule } from './modules/auth/auth.module';
 import { DevicesModule } from './modules/devices/devices.module';
 import { ExpensesModule } from './modules/expenses/expenses.module';
+import { ReceiptsModule } from './modules/receipts/receipts.module';
 import { SyncModule } from './modules/sync/sync.module';
 import { GroupsModule } from './modules/groups/groups.module';
 import { HealthModule } from './modules/health/health.module';
@@ -23,6 +24,7 @@ export class AppModule {
         GroupsModule,
         InvitesModule,
         ExpensesModule,
+        ReceiptsModule,
         SyncModule,
       ],
       providers: [

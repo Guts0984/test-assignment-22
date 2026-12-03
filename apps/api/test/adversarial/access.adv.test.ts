@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AuthController } from '../../src/modules/auth/auth.controller';
 import { DevicesController } from '../../src/modules/devices/devices.controller';
 import { ExpensesController } from '../../src/modules/expenses/expenses.controller';
+import { ReceiptsController } from '../../src/modules/receipts/receipts.controller';
 import { SyncController } from '../../src/modules/sync/sync.controller';
 import { GroupsController } from '../../src/modules/groups/groups.controller';
 import { InvitesController } from '../../src/modules/invites/invites.controller';
@@ -43,6 +44,7 @@ const routes: Route[] = [
   InvitesController,
   SyncController,
   ExpensesController,
+  ReceiptsController,
 ].flatMap(routesOf);
 
 const fill = (path: string) =>
@@ -50,6 +52,7 @@ const fill = (path: string) =>
     .replace(':groupId', groupId)
     .replace(':userId', member.userId)
     .replace(':expenseId', randomUUID())
+    .replace(':receiptId', randomUUID())
     .replace(':code', 'x'.repeat(43));
 
 describe('route sweep', () => {

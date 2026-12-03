@@ -16,7 +16,12 @@ const rate: RateLookup = async (from, to, date) => {
   if (!found) throw new Error('no rate');
   return found;
 };
-const deps = { now: () => new Date('2026-06-15T12:00:00Z'), rate };
+const stored = new Map<string, Buffer>();
+const deps = {
+  now: () => new Date('2026-06-15T12:00:00Z'),
+  rate,
+  putReceipt: async (key: string, body: Buffer) => void stored.set(key, body),
+};
 
 let temp: Awaited<ReturnType<typeof createTempDb>>;
 let db: Db;
@@ -37,6 +42,9 @@ describe('seed', () => {
     expect(await db.user.count()).toBe(SEED_USERS.length);
     expect(await db.group.count()).toBe(3);
     expect(await db.expense.count()).toBe(100);
+    expect(await db.receipt.count({ where: { status: 'verified' } })).toBeGreaterThanOrEqual(10);
+    expect(stored.size).toBe(await db.receipt.count());
+    expect(await db.expense.count({ where: { receiptId: { not: null } } })).toBe(stored.size);
     const currencies = await db.expense.findMany({ distinct: ['currency'] });
     expect(currencies.map((e) => e.currency).sort()).toEqual(['EUR', 'UAH', 'USD']);
     expect(await db.expense.count({ where: { rateStatus: 'fixed' } })).toBeGreaterThan(10);

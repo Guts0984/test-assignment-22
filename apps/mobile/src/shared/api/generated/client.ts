@@ -452,6 +452,32 @@ export interface ExpenseDtoOutput {
   deletedAt: string | null;
 }
 
+export interface ReceiptCreateDto {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+}
+
+export type ReceiptUploadDtoOutputFields = {[key: string]: string};
+
+export interface ReceiptUploadDtoOutput {
+  url: string;
+  fields: ReceiptUploadDtoOutputFields;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  maxBytes: number;
+}
+
+export interface ReceiptUrlDtoOutput {
+  url: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  expiresInSec: number;
+}
+
 export type PushRequestDtoMutationsItem = {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
   id: string;
@@ -506,6 +532,7 @@ export const PushResponseDtoOutputResultsItemCode = {
   IDEMPOTENCY_KEY_REUSED: 'IDEMPOTENCY_KEY_REUSED',
   RECEIPT_NOT_FOUND: 'RECEIPT_NOT_FOUND',
   RECEIPT_INVALID: 'RECEIPT_INVALID',
+  RECEIPT_NOT_READY: 'RECEIPT_NOT_READY',
   AMOUNT_TOO_LARGE: 'AMOUNT_TOO_LARGE',
   RATE_LIMITED: 'RATE_LIMITED',
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
@@ -1153,6 +1180,7 @@ export const ErrorResponseErrorCode = {
   IDEMPOTENCY_KEY_REUSED: 'IDEMPOTENCY_KEY_REUSED',
   RECEIPT_NOT_FOUND: 'RECEIPT_NOT_FOUND',
   RECEIPT_INVALID: 'RECEIPT_INVALID',
+  RECEIPT_NOT_READY: 'RECEIPT_NOT_READY',
   AMOUNT_TOO_LARGE: 'AMOUNT_TOO_LARGE',
   RATE_LIMITED: 'RATE_LIMITED',
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
@@ -2469,6 +2497,251 @@ export const expensesGet = async (groupId: string,
     expenseId: string, options?: Parameters<typeof http>[1]): Promise<expensesGetResponse> => {
 
   return http<expensesGetResponse>(getExpensesGetUrl(groupId,expenseId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type receiptsCreateResponse200 = {
+  data: ReceiptUploadDtoOutput
+  status: 200
+}
+
+export type receiptsCreateResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type receiptsCreateResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type receiptsCreateResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type receiptsCreateResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type receiptsCreateResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type receiptsCreateResponse413 = {
+  data: ErrorResponse
+  status: 413
+}
+
+export type receiptsCreateResponse415 = {
+  data: ErrorResponse
+  status: 415
+}
+
+export type receiptsCreateResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type receiptsCreateResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type receiptsCreateResponseSuccess = (receiptsCreateResponse200) & {
+  headers: Headers;
+};
+export type receiptsCreateResponseError = (receiptsCreateResponse400 | receiptsCreateResponse401 | receiptsCreateResponse403 | receiptsCreateResponse404 | receiptsCreateResponse409 | receiptsCreateResponse413 | receiptsCreateResponse415 | receiptsCreateResponse429 | receiptsCreateResponse500) & {
+  headers: Headers;
+};
+
+export type receiptsCreateResponse = (receiptsCreateResponseSuccess | receiptsCreateResponseError)
+
+export const getReceiptsCreateUrl = (groupId: string,) => {
+
+
+
+
+  return `/groups/${groupId}/receipts`
+}
+
+export const receiptsCreate = async (groupId: string,
+    receiptCreateDto: ReceiptCreateDto, options?: Parameters<typeof http>[1]): Promise<receiptsCreateResponse> => {
+
+  return http<receiptsCreateResponse>(getReceiptsCreateUrl(groupId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(receiptCreateDto)
+  }
+);}
+
+
+
+export type receiptsUploadedResponse204 = {
+  data: void
+  status: 204
+}
+
+export type receiptsUploadedResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type receiptsUploadedResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type receiptsUploadedResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type receiptsUploadedResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type receiptsUploadedResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type receiptsUploadedResponse413 = {
+  data: ErrorResponse
+  status: 413
+}
+
+export type receiptsUploadedResponse415 = {
+  data: ErrorResponse
+  status: 415
+}
+
+export type receiptsUploadedResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type receiptsUploadedResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type receiptsUploadedResponseSuccess = (receiptsUploadedResponse204) & {
+  headers: Headers;
+};
+export type receiptsUploadedResponseError = (receiptsUploadedResponse400 | receiptsUploadedResponse401 | receiptsUploadedResponse403 | receiptsUploadedResponse404 | receiptsUploadedResponse409 | receiptsUploadedResponse413 | receiptsUploadedResponse415 | receiptsUploadedResponse429 | receiptsUploadedResponse500) & {
+  headers: Headers;
+};
+
+export type receiptsUploadedResponse = (receiptsUploadedResponseSuccess | receiptsUploadedResponseError)
+
+export const getReceiptsUploadedUrl = (groupId: string,
+    receiptId: string,) => {
+
+
+
+
+  return `/groups/${groupId}/receipts/${receiptId}/uploaded`
+}
+
+export const receiptsUploaded = async (groupId: string,
+    receiptId: string, options?: Parameters<typeof http>[1]): Promise<receiptsUploadedResponse> => {
+
+  return http<receiptsUploadedResponse>(getReceiptsUploadedUrl(groupId,receiptId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type receiptsUrlResponse200 = {
+  data: ReceiptUrlDtoOutput
+  status: 200
+}
+
+export type receiptsUrlResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type receiptsUrlResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type receiptsUrlResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type receiptsUrlResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type receiptsUrlResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type receiptsUrlResponse413 = {
+  data: ErrorResponse
+  status: 413
+}
+
+export type receiptsUrlResponse415 = {
+  data: ErrorResponse
+  status: 415
+}
+
+export type receiptsUrlResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type receiptsUrlResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type receiptsUrlResponseSuccess = (receiptsUrlResponse200) & {
+  headers: Headers;
+};
+export type receiptsUrlResponseError = (receiptsUrlResponse400 | receiptsUrlResponse401 | receiptsUrlResponse403 | receiptsUrlResponse404 | receiptsUrlResponse409 | receiptsUrlResponse413 | receiptsUrlResponse415 | receiptsUrlResponse429 | receiptsUrlResponse500) & {
+  headers: Headers;
+};
+
+export type receiptsUrlResponse = (receiptsUrlResponseSuccess | receiptsUrlResponseError)
+
+export const getReceiptsUrlUrl = (groupId: string,
+    receiptId: string,) => {
+
+
+
+
+  return `/groups/${groupId}/receipts/${receiptId}/url`
+}
+
+export const receiptsUrl = async (groupId: string,
+    receiptId: string, options?: Parameters<typeof http>[1]): Promise<receiptsUrlResponse> => {
+
+  return http<receiptsUrlResponse>(getReceiptsUrlUrl(groupId,receiptId),
   {
     ...options,
     method: 'GET'
