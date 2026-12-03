@@ -17,13 +17,15 @@
     "up": "docker compose up --build -d --wait",
     "down": "docker compose --profile e2e down",
     "smoke": "node scripts/smoke.mjs",
-    "android": "pnpm --filter @kitty/mobile android",
-    "ios": "pnpm --filter @kitty/mobile ios",
+    "android": "node scripts/mobile.mjs android",
+    "ios": "node scripts/mobile.mjs ios",
     "test:int": "pnpm -r --workspace-concurrency=1 --if-present run test:int",
     "services": "docker compose --profile e2e up -d --wait postgres redis minio rates push toxiproxy",
     "openapi:gen": "pnpm --filter @kitty/shared build && pnpm --filter @kitty/db build && pnpm --filter @kitty/api build && pnpm --filter @kitty/api openapi && orval --config orval.config.cjs",
     "openapi:check": "pnpm openapi:gen && node scripts/check-clean.mjs apps/api/openapi.json apps/mobile/src/shared/api/generated",
-    "test:adv": "pnpm -r --workspace-concurrency=1 --if-present run test:adv"
+    "test:adv": "pnpm -r --workspace-concurrency=1 --if-present run test:adv",
+    "android:release": "node scripts/mobile.mjs android release",
+    "ios:release": "node scripts/mobile.mjs ios release"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

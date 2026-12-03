@@ -24,5 +24,6 @@ minimumReleaseAgeExclude:
   - expo-router@58.0.34
   - expo-server@58.1.1
   - expo@58.1.1
+  - expo-notifications@58.1.11
 
 nodeLinker: hoisted

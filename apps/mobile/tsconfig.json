@@ -10,5 +10,5 @@
     "types": ["jest", "node"],
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["app", "src", "app.config.ts"]
+  "include": ["app", "src", "modules", "app.config.ts"]
 }

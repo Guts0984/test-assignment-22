@@ -1,5 +1,9 @@
 import type { ExpoConfig } from 'expo/config';
 
+const webOrigin = new URL(process.env.EXPO_PUBLIC_WEB_ORIGIN ?? 'http://localhost:8080');
+// The local stack is plain HTTP; a real release would talk TLS only.
+const cleartext = webOrigin.protocol === 'http:';
+
 const config: ExpoConfig = {
   name: 'Kitty',
   slug: 'kitty',
@@ -7,9 +11,41 @@ const config: ExpoConfig = {
   scheme: 'kitty',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
-  android: { package: 'dev.kitty.app' },
-  ios: { bundleIdentifier: 'dev.kitty.app' },
-  plugins: [['expo-router', { root: './app' }], 'expo-dev-client'],
+  android: {
+    package: 'dev.kitty.app',
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: !cleartext,
+        data: [
+          { scheme: webOrigin.protocol.slice(0, -1), host: webOrigin.hostname, pathPrefix: '/i/' },
+        ],
+        category: ['BROWSABLE', 'DEFAULT'],
+      },
+    ],
+  },
+  ios: {
+    bundleIdentifier: 'dev.kitty.app',
+    associatedDomains: [`applinks:${webOrigin.hostname}`],
+    infoPlist: { NSAppTransportSecurity: { NSAllowsLocalNetworking: true } },
+  },
+  plugins: [
+    ['expo-router', { root: './app' }],
+    'expo-dev-client',
+    'expo-secure-store',
+    'expo-notifications',
+    ['expo-image-picker', { cameraPermission: 'Take a photo of a receipt.' }],
+    [
+      'expo-build-properties',
+      {
+        android: {
+          usesCleartextTraffic: cleartext,
+          enableMinifyInReleaseBuilds: true,
+          enableShrinkResourcesInReleaseBuilds: true,
+        },
+      },
+    ],
+  ],
 };
 
 export default config;

@@ -1,5 +1,5 @@
-import { HomePage } from '@/pages/home';
+import { GroupsPage } from '@/pages/groups';
 
-export default function HomeRoute() {
-  return <HomePage />;
+export default function GroupsRoute() {
+  return <GroupsPage />;
 }

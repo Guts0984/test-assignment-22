@@ -46,7 +46,7 @@ const schema = z.object({
   PUBLIC_UPLOAD_ORIGINS: z.string().default('http://localhost:8080'),
   RECEIPT_MAX_BYTES: z.coerce.number().int().positive().default(409_600),
   RECEIPT_URL_TTL_SEC: z.coerce.number().int().positive().default(300),
-  RECEIPT_UPLOAD_TTL_SEC: z.coerce.number().int().positive().default(300),
+  RECEIPT_UPLOAD_TTL_SEC: z.coerce.number().int().positive().default(3600),
   RL_UPLOAD_USER_MAX: z.coerce.number().int().positive().default(120),
   RL_UPLOAD_USER_WINDOW_SEC: z.coerce.number().int().positive().default(60),
   QUEUE_PREFIX: z.string().default('kitty'),

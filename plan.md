@@ -233,6 +233,7 @@ Block numbers refer to §8. Test paths are planned; they are created in the bloc
 | DV12 | Plan §0: run Linux CI jobs locally with `act` | CI on every commit | Not needed: with the §8.1 push workflow the real GitHub runs are the evidence. |
 | DV13 | Plan §4.2 and CLAUDE.md put Prisma inside `apps/api` | — | The worker needs the same schema and client, so they live in **`packages/db`** (schema, migrations, client factory, seed). `packages/shared` stays pure. |
 | DV14 | Plan §4.6 had `expense_payers`, `expense_split` and `sync_conflicts` tables | — | Payers and split are `jsonb` columns on the expense (written and read as one document, which keeps sync at a constant number of statements); the normalized money is in `ledger_entries`, guarded by deferred triggers. A conflict is persisted in the stored mutation result and on the phone, so no separate table. Passwords use `@node-rs/argon2` (argon2id, prebuilt, no build scripts). |
+| DV15 | Plan §8: B7 and B8 are two commits | commit plan | Delivered as **one** commit: the app shell wires the receipt, push and expense features directly, so a B7-only tree would have needed throwaway screens. |
 
 No technology named by CLAUDE.md is forbidden by the assignment, so no block was removed.
 
@@ -296,6 +297,10 @@ No technology named by CLAUDE.md is forbidden by the assignment, so no block was
 | A52 | Push batches | A batch is frozen (`sending`) before the provider call, so a resend after a crash has the same content. Membership and device rows are locked during the send, so removal or logout cannot complete halfway through one. An expense deleted before the window closes is not announced. The share is shown in the expense currency; totals of different currencies are listed, not added. |
 | A53 | Reconciler | The worker asks for every kind of work every `RECONCILE_INTERVAL_MS` (5 s); handlers read what is due from Postgres. So a push goes out within window + 5 s, and pending rates have no separate backoff setting. |
 | A54 | Shared server infrastructure | The storage client lives in `packages/db` next to the database client, because the api and worker both need it. |
+| A55 | Expense form | One `save-expense` feature serves both add and edit. Date is typed as YYYY-MM-DD (no date-picker dependency). Money is parsed with the shared integer parser. |
+| A56 | Settling | A suggested transfer can be recorded with a changed amount (partial payment). |
+| A57 | Receipts on the phone | Photos wait in the cache folder per group and are deleted after upload, on removal from the group and on logout. The signed upload link lasts 1 hour (`RECEIPT_UPLOAD_TTL_SEC=3600`) so a deferred background job can still use it; an expired one is signed again. Receipts are viewed online only. |
+| A58 | Local list | The first version re-reads every query after any local write and has no extra index; optimizations come with measurements (B11). |
 
 ---
 
@@ -675,8 +680,8 @@ Every commit: `pnpm verify` green locally (typecheck, lint, openapi:check from B
 - [x] B4 api core: auth, groups, invites, access, errors, OpenAPI client, limiter (branch dev4)
 - [x] B5 sync and realtime (CI run 47109177233 green, merged)
 - [x] B6 worker: pushes, receipts, rates, reconciler, sweep
-- [ ] B7 mobile foundation
-- [ ] B8 mobile features
+- [x] B7 mobile foundation
+- [x] B8 mobile features
 - [ ] B9 adversarial completion, Maestro, CI e2e jobs, mutation check
 - [ ] B10 perf runner + baseline numbers
 - [ ] B11 optimizations (one commit each; list filled in as they land)

@@ -4,6 +4,7 @@
   "private": true,
   "exports": {
     "./testing/*": "./testing/*.ts",
+    "./golden/vectors.json": "./src/golden/vectors.json",
     "./*": {
       "types": "./src/*.ts",
       "react-native": "./src/*.ts",

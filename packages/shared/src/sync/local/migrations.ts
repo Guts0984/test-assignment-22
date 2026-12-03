@@ -30,6 +30,11 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     `CREATE TABLE notices (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id TEXT NOT NULL,
        entity_id TEXT NOT NULL, code TEXT NOT NULL, label TEXT NOT NULL, created_at TEXT NOT NULL)`,
   ],
+  [
+    // Receipt photos waiting for, or in, a background upload.
+    `CREATE TABLE uploads (id TEXT PRIMARY KEY, group_id TEXT NOT NULL, expense_id TEXT NOT NULL,
+       path TEXT NOT NULL, state TEXT NOT NULL)`,
+  ],
 ];
 
 export const migrate = async (db: SqlPort): Promise<void> => {
@@ -53,4 +58,5 @@ export const DATA_TABLES = [
   'outbox',
   'conflicts',
   'notices',
+  'uploads',
 ] as const;

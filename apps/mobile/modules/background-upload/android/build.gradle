@@ -1,0 +1,18 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dev.kitty.upload'
+version = '0.1.0'
+
+android {
+  namespace "dev.kitty.upload"
+  defaultConfig {
+    consumerProguardFiles "consumer-rules.pro"
+  }
+}
+
+dependencies {
+  implementation "androidx.work:work-runtime-ktx:2.10.5"
+}
