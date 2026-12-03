@@ -183,8 +183,10 @@ services:
     ports:
       - '127.0.0.1:${TOXIPROXY_API_PORT:-8474}:8474'
       - '${TOXIPROXY_HOST_PORT:-18080}:18080'
-    depends_on:
-      nginx: { condition: service_healthy }
+      # Spare listeners for the adversarial tests, which proxy an api running on the host.
+      - '127.0.0.1:18081-18089:18081-18089'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
 
 configs:
   nginx_template:

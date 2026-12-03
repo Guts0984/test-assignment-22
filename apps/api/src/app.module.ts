@@ -4,6 +4,8 @@ import { ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
 import { CoreModule, type Core } from './infra/core';
 import { AuthModule } from './modules/auth/auth.module';
 import { DevicesModule } from './modules/devices/devices.module';
+import { ExpensesModule } from './modules/expenses/expenses.module';
+import { SyncModule } from './modules/sync/sync.module';
 import { GroupsModule } from './modules/groups/groups.module';
 import { HealthModule } from './modules/health/health.module';
 import { InvitesModule } from './modules/invites/invites.module';
@@ -20,6 +22,8 @@ export class AppModule {
         DevicesModule,
         GroupsModule,
         InvitesModule,
+        ExpensesModule,
+        SyncModule,
       ],
       providers: [
         { provide: APP_PIPE, useClass: ZodValidationPipe },

@@ -63,7 +63,7 @@ Block numbers refer to §8. Test paths are planned; they are created in the bloc
 | ST3 | Local DB SQLite (op-sqlite chosen, see A11) | B7 | `mob/src/shared/db/*.test.ts` (migrations on node:sqlite adapter), Maestro offline flows on device |
 | ST4 | Tokens in Keychain/Keystore (expo-secure-store) | B7 | `mob/src/shared/secure-store/*.test.ts`; lint ban on AsyncStorage; A12 log grep |
 | ST5 | API client **generated from OpenAPI** | B4 | `pnpm openapi:gen` + CI `git diff --exit-code` |
-| ST6 | API: NestJS, REST + OpenAPI (`@nestjs/swagger`), Socket.IO; **two copies behind nginx** in compose | B4, B5 | `docker-compose.yml` `api` with 2 replicas, `infra/nginx`; `adv/multi-copy.adv.test.ts` |
+| ST6 | API: NestJS, REST + OpenAPI (`@nestjs/swagger`), Socket.IO; **two copies behind nginx** in compose | B4, B5 | `docker-compose.yml` `api` with 2 replicas, `infra/nginx`; `adv/realtime.adv.test.ts` |
 | ST7 | Worker: NestJS + BullMQ for pushes, receipts, rate recompute | B6 | `wk/src/modules/*` + tests |
 | ST8 | PostgreSQL 16 + Prisma; raw SQL for locks and constraints; Postgres is the source of truth | B3 | `api/prisma/schema.prisma`, raw SQL migrations; `adv/redis-loss.adv.test.ts` |
 | ST9 | Redis 7: BullMQ, Socket.IO adapter, limits; losing Redis keeps data correct | B4–B6 | `adv/redis-loss.adv.test.ts` (FLUSHALL + restart Redis mid-run) |
@@ -80,10 +80,10 @@ Block numbers refer to §8. Test paths are planned; they are created in the bloc
 | S2a | Create a group with a base currency | B4, B8 | `int/groups.int.test.ts`; `mob/src/features/create-group/*.test.tsx` |
 | S2b | Invite by link; the link opens the app straight on the invite **even when the app was closed** | B4, B7 | `mob/src/app/deep-links/parse.test.ts`; `.m/01-invite-cold.yaml` |
 | S2c | If the app isn't installed, a fallback page opens | B4 | `int/invite-page.int.test.ts` (`GET /i/:code` returns HTML with store/install text and `kitty://invite/<code>` intent link; no code echo for invalid codes) |
-| S3 | Add an expense: amount, currency, payer(s) one or many, split equal / shares / exact / subset, category, date, receipt photo | B2, B5, B8 | `sh/money/split.property.test.ts`; `mob/src/features/add-expense/*.test.tsx` (each mode); `int/sync-push.int.test.ts`; `.m/04-split-settle.yaml` |
-| S4 | Edit and delete expenses; group history shows who changed what | B5, B8 | `int/history.int.test.ts` (append-only, old/new values); `mob/src/widgets/history/*.test.tsx` |
+| S3 | Add an expense: amount, currency, payer(s) one or many, split equal / shares / exact / subset, category, date, receipt photo | B2, B5, B8 | `sh/money/split.property.test.ts`; `mob/src/features/add-expense/*.test.tsx` (each mode); `adv/exactly-once.adv.test.ts`; `.m/04-split-settle.yaml` |
+| S4 | Edit and delete expenses; group history shows who changed what | B5, B8 | `adv/money-sync.adv.test.ts` (append-only, old/new values); `mob/src/widgets/history/*.test.tsx` |
 | S5 | Balances (I owe / owed to me) and a simplified "who pays whom" list with as few transfers as possible | B2, B8 | `sh/money/settle-up.property.test.ts`; `.m/04-split-settle.yaml` |
-| S6 | Record a settlement ("I paid Anya ₴1,200.00") | B5, B8 | `int/settlements.int.test.ts`; `.m/04-split-settle.yaml` |
+| S6 | Record a settlement ("I paid Anya ₴1,200.00") | B5, B8 | `adv/money-sync.adv.test.ts`; `.m/04-split-settle.yaml` |
 | S7 | Push when an expense involving me is added: "Anya added "Dinner" — your share ₴450.00"; tap opens that expense | B6, B8 | `wk/test/push-text.test.ts`; `wk/test/push-batching.int.test.ts`; `.m/05-push-cold.yaml` |
 | S8 | Everything works offline; changes leave on their own when the network returns | B7, B8 | `mob/src/shared/sync/auto-sync.test.ts` (NetInfo up → flush); `.m/02-offline-three-expenses.yaml` |
 
@@ -94,17 +94,17 @@ Block numbers refer to §8. Test paths are planned; they are created in the bloc
 | R1a | Money is whole minor units only, no float anywhere | B2–B5 | lint rule `no-float-money` (bans `parseFloat`/`toFixed`/`/ 100` in money modules); `sh/money/amount.test.ts` (rejects `100.5`, `NaN`, strings); `adv/input.adv.test.ts` |
 | R1b | Shares sum exactly to the amount; ₴100/3 → 33.34 + 33.33 + 33.33; the extra kopeck goes by one rule identical on every device | B2 | `sh/money/split.property.test.ts` (sum, order-independence by shuffling participants); golden vectors in `mob` Jest and `api` Vitest |
 | R1c | The sum of all group balances is always 0 | B2, B3 | property test + deferred constraint trigger + `assertMoney` after every write-path test |
-| R2a | A foreign-currency expense converts to base at the rate **on the expense date** | B2, B5 | `sh/fx/convert.test.ts`; `int/fx.int.test.ts` |
-| R2b | The rate is fixed on first calculation and never changes | B5, B6 | `adv/fx.adv.test.ts` (repeat sync; stub table changed → unchanged) |
-| R2c | An offline-added expense is marked "rate pending"; balances recompute when the rate arrives | B5, B6, B8 | `mob/src/entities/expense/rate-pending.test.ts`; `adv/fx.adv.test.ts` (rates stub down → pending → up → fixed, balances updated, `assertMoney`) |
+| R2a | A foreign-currency expense converts to base at the rate **on the expense date** | B2, B5 | `sh/fx/convert.test.ts`; `adv/money-sync.adv.test.ts` |
+| R2b | The rate is fixed on first calculation and never changes | B5, B6 | `adv/money-sync.adv.test.ts` (repeat sync; stub table changed → unchanged) |
+| R2c | An offline-added expense is marked "rate pending"; balances recompute when the rate arrives | B5, B6, B8 | `mob/src/entities/expense/rate-pending.test.ts`; `adv/money-sync.adv.test.ts` (rates stub down → pending → up → fixed, balances updated, `assertMoney`) |
 | R3a | Create, edit, delete, settlements and balances work offline | B7, B8 | `mob/src/features/*/offline.test.tsx`; `.m/02-offline-three-expenses.yaml` |
 | R3b | The app opens and shows data offline, including after a restart | B7 | `mob/src/app/boot/boot-offline.test.tsx`; `.m/02-…` (kill + relaunch offline); perf #1 |
-| R4a | Changes are sent in batches | B5, B7 | `sh/sync/engine.test.ts` (batch size); `adv/catchup.adv.test.ts` (500 changes ≤ 5 requests) |
+| R4a | Changes are sent in batches | B5, B7 | `sh/sync/engine.test.ts` (batch size); `adv/exactly-once.adv.test.ts` (500 changes ≤ 5 requests) |
 | R4b | A retry after a dropped connection, including when the server saved but the response was lost, creates no duplicates | B5 | `adv/exactly-once.adv.test.ts` (Toxiproxy drops the response after commit, retry ×3) |
 | R4c | Killing the app mid-send loses nothing and doubles nothing | B5, B7 | `adv/exactly-once.adv.test.ts` (`device.kill()` between send and ack); `.m/02-…` |
-| R5a | Two offline devices edit one expense; different fields merge automatically | B2, B5 | `sh/sync/merge.property.test.ts`; `adv/conflicts.adv.test.ts` |
-| R5b | Same-field edits are never silently lost: the second person sees a screen with both versions and chooses | B5, B8 | `adv/conflicts.adv.test.ts`; `mob/src/widgets/conflict-view/*.test.tsx`; `.m/03-conflict.yaml` |
-| R5c | Editing a deleted expense doesn't bring it back; the editor sees it was deleted | B5, B8 | `adv/conflicts.adv.test.ts` (`EXPENSE_DELETED`); `mob/src/features/edit-expense/deleted-notice.test.tsx` |
+| R5a | Two offline devices edit one expense; different fields merge automatically | B2, B5 | `sh/sync/merge.property.test.ts`; `adv/money-sync.adv.test.ts` |
+| R5b | Same-field edits are never silently lost: the second person sees a screen with both versions and chooses | B5, B8 | `adv/money-sync.adv.test.ts`; `mob/src/widgets/conflict-view/*.test.tsx`; `.m/03-conflict.yaml` |
+| R5c | Editing a deleted expense doesn't bring it back; the editor sees it was deleted | B5, B8 | `adv/money-sync.adv.test.ts` (`EXPENSE_DELETED`); `mob/src/features/edit-expense/deleted-notice.test.tsx` |
 | R6 | With network, an expense added on another phone appears without refreshing in **≤ 2 s** | B5, B7 | `adv/realtime.adv.test.ts` (created via copy B, socket on copy A, pull done, measured < 2 s, 20 iterations); Maestro `.m/02-…` second-phone assertion with `timeout: 2000` |
 | R7a | A removed member loses access immediately: the server refuses | B4, B5 | `adv/access.adv.test.ts` |
 | R7b | On the next sync the group's data is wiped from their phone | B5, B7 | `sh/sync/engine.test.ts` (revocation → purge); `mob/src/shared/db/purge.test.ts`; `adv/access.adv.test.ts` (device sim has 0 rows) |
@@ -131,9 +131,9 @@ Block numbers refer to §8. Test paths are planned; they are created in the bloc
 | ID | Requirement | Block | Proof |
 | --- | --- | --- | --- |
 | INV1 | Money adds up: property test on thousands of random expenses; shares = amount, balances = 0, phone = server to the kopeck | B2 | `sh/money/*.property.test.ts` (fast-check, ≥ 5 000 runs), `sh/golden/vectors.json` generated by `sh/golden/generate.ts`, checked by `api/test/golden.test.ts` (Vitest/Node) and `mob/src/shared/golden.test.ts` (Jest), and on Hermes in the release build: the perf build has a `--golden` launch arg that runs the vectors and logs `GOLDEN_OK n` to logcat, checked by `perf/golden-hermes.mjs` |
-| INV2 | Exactly once: offline create, kill mid-send, lost response, retried ×3 → one expense. Double "Settle up" tap and settling from two phones at once → one payment | B5 | `adv/exactly-once.adv.test.ts`, `adv/settlements.adv.test.ts` (20 iterations each) |
-| INV3 | A conflict loses no data: two offline phones edit one expense, both come online in any order → the same result on both, same-field edits shown to the person, a deleted expense stays deleted | B5 | `adv/conflicts.adv.test.ts` (orders A→B and B→A; final snapshots deep-equal); `sh/sync/merge.property.test.ts` |
-| INV4 | The rate doesn't drift: an offline foreign-currency expense gets its date's rate, not the sync day's; a repeat sync doesn't change it | B5 | `adv/fx.adv.test.ts` (injectable clock: created D, synced D+1) |
+| INV2 | Exactly once: offline create, kill mid-send, lost response, retried ×3 → one expense. Double "Settle up" tap and settling from two phones at once → one payment | B5 | `adv/exactly-once.adv.test.ts`, `adv/money-sync.adv.test.ts` (20 iterations each) |
+| INV3 | A conflict loses no data: two offline phones edit one expense, both come online in any order → the same result on both, same-field edits shown to the person, a deleted expense stays deleted | B5 | `adv/money-sync.adv.test.ts` (orders A→B and B→A; final snapshots deep-equal); `sh/sync/merge.property.test.ts` |
+| INV4 | The rate doesn't drift: an offline foreign-currency expense gets its date's rate, not the sync day's; a repeat sync doesn't change it | B5 | `adv/money-sync.adv.test.ts` (injectable clock: created D, synced D+1) |
 | INV5 | Access: a removed member gets no expense, receipt, push or socket event of that group, and its data disappears from their phone | B5, B6 | `adv/access.adv.test.ts` + `wk/test/push-access.adv.test.ts` + `adv/realtime.adv.test.ts` (removed socket gets nothing, on both copies) |
 | INV6 | Pushes: with job retries and two `worker` copies, an event yields exactly one push per device; after logout, none | B6 | `wk/test/push-exactly-once.adv.test.ts` |
 | INV7 | Permissions on the server: another group's group, expense or receipt can't be read or changed by id or through sync. Bad input → a clear coded error, the same format on every endpoint, described in OpenAPI; never "Internal server error" | B4, B5, B9 | `adv/access.adv.test.ts` (route sweep, IDOR), `adv/input.adv.test.ts` (table-driven, every route), `api/test/openapi-errors.test.ts` (every operation declares `ErrorResponse` for 4xx) |
@@ -202,10 +202,10 @@ Block numbers refer to §8. Test paths are planned; they are created in the bloc
 | A3 | `pnpm perf` on the reviewer's machine | all 10 within budget | automated | `pnpm perf` |
 | A4 | Journal vs commit history | straightforward version with numbers; each optimization a separate commit with before/after | scripted | `node scripts/check-journal.mjs` |
 | A5 | Airplane mode → 20 actions → kill app → flaky network | all delivered exactly once | automated (device sim, real engine) + e2e | `pnpm test:adv -- acceptance-a5` (20 mixed actions on a simulated device, kill, Toxiproxy `reset_peer` + `timeout` toxics, server counts = 20 effects) and `.m/02-…` with toxics on |
-| A6 | Two phones edit one expense offline, sync in different orders | same result, nothing lost silently | automated + e2e | `adv/conflicts.adv.test.ts`; `.m/03-conflict.yaml` |
-| A7 | Delete on one phone while editing on another | not resurrected, editor warned | automated + Jest | `adv/conflicts.adv.test.ts -t "delete wins"`; `deleted-notice.test.tsx` |
+| A6 | Two phones edit one expense offline, sync in different orders | same result, nothing lost silently | automated + e2e | `adv/money-sync.adv.test.ts`; `.m/03-conflict.yaml` |
+| A7 | Delete on one phone while editing on another | not resurrected, editor warned | automated + Jest | `adv/money-sync.adv.test.ts -t "delete wins"`; `deleted-notice.test.tsx` |
 | A8 | Thousands of random expenses and shares | shares = amount, balances = 0, phone = server | automated | `pnpm --filter @kitty/shared test`; golden in api + mob + Hermes (`perf/golden-hermes.mjs`) |
-| A9 | Foreign-currency expense offline, synced a day later | rate of the expense date | automated | `adv/fx.adv.test.ts` |
+| A9 | Foreign-currency expense offline, synced a day later | rate of the expense date | automated | `adv/money-sync.adv.test.ts` |
 | A10 | Remove a member | no access, data wiped from their phone, no pushes | automated | `adv/access.adv.test.ts`, `push-access.adv.test.ts`, `purge.test.ts` |
 | A11 | Push from a killed app; logout | right screen opens; no pushes after logout | e2e + automated | `.m/05-push-cold.yaml`; `adv/tokens.adv.test.ts -t logout` |
 | A12 | Tokens and logs | tokens only in Keychain/Keystore; no tokens or passwords in logs | automated + scripted | lint (`no-restricted-imports` AsyncStorage), `secure-store` Jest, `adv/logs.adv.test.ts`, `node scripts/grep-logcat.mjs` after e2e (also `run-as dev.kitty.app` dumps of SQLite and shared_prefs are grepped for the token) |
@@ -288,6 +288,9 @@ No technology named by CLAUDE.md is forbidden by the assignment, so no block was
 | A44 | Group creation | A group can be created offline: it is a `group.create` mutation. |
 | A45 | Refinement of A9 | The successor of a refresh token is derived from it (HMAC with the server pepper). Within `REFRESH_GRACE_MS`, the same device presenting the just-rotated token gets the **same** successor (200), so parallel refreshes and a lost response never sign the person out; there is no `REFRESH_RACE` answer. Once the successor has been used, or after the window, or from another device, the whole family is revoked. Trade-off: a refresh response lost for longer than the window signs the person out. |
 | A46 | Sessions and invites | One live session family per installation: signing in revokes earlier ones on that device. A removed member can come back only through an invite created after the removal. Access tokens are checked without a database lookup (10 minute lifetime); group access is read from Postgres on every request, so removal is immediate. |
+| A47 | Rate fixing | Rates are fetched after the push commits, so a slow or broken rates service never blocks a write; the worker retries pending ones. |
+| A48 | Author device | The device that authored a change is taken from the access token, never from the request body. |
+| A49 | Realtime | Socket.IO is a functional factory attached to the HTTP server, not a Nest gateway. `access.changed` names no group; `group.changed` carries only an id and a version. A device that just created a group is told by `access.changed`, because the room join takes a Redis round trip. |
 
 ---
 
@@ -569,7 +572,7 @@ All in `.env.example` with comments and safe placeholders; `.env` is gitignored.
 | T8 | IDOR: read/change another group's group, expense, settlement, member, invite, receipt by id | membership guard on every route; repo queries always filter by membership | `adv/access.adv.test.ts` (route-table sweep: every protected route 401 without token, 403/404 for non-member) |
 | T9 | Crafted sync batch into a foreign group, or pull of a foreign group | per-item group authorization in the batch; pull only for memberships | `access.adv` (sync IDOR), `adv/sync-crafted.adv.test.ts` |
 | T10 | Mass assignment: `createdBy`, `version`, `rate`, `baseAmount`, a non-member payer/participant | `.strict()` zod; server sets authoritative fields; payers/participants must be active members | `sync-crafted.adv` |
-| T11 | Forged or stale `baseVersions` to overwrite silently | the version check makes a conflict, not an overwrite; versions above the current one → `VERSION_INVALID` | `adv/conflicts.adv.test.ts` |
+| T11 | Forged or stale `baseVersions` to overwrite silently | the version check makes a conflict, not an overwrite; versions above the current one → `VERSION_INVALID` | `adv/money-sync.adv.test.ts` |
 | T12 | Same idempotency key with another payload | payload hash compare → `IDEMPOTENCY_KEY_REUSED`, nothing written | `adv/exactly-once.adv.test.ts` |
 | T13 | Replay / dropped response / duplicate parallel sends | `processed_mutations` in the same tx, PK | `exactly-once.adv` (Toxiproxy, 10× parallel to both copies) |
 | T14 | Removed member keeps syncing, listening on sockets, opening receipt URLs, getting pushes | immediate 403, socketsLeave on every copy, push re-check at send, no new presigns, 5 min TTL | `access.adv`, `realtime.adv`, `push-access.adv`, `receipts.adv` |
@@ -665,7 +668,7 @@ Every commit: `pnpm verify` green locally (typecheck, lint, openapi:check from B
 - [x] B2 shared: money, FX, balances, settle-up, merge, protocol, engine core (branch dev2, CI green, merged)
 - [x] B3 db schema, constraints, seed (branch dev3, CI green, merged)
 - [x] B4 api core: auth, groups, invites, access, errors, OpenAPI client, limiter (branch dev4)
-- [ ] B5 sync and realtime
+- [x] B5 sync and realtime
 - [ ] B6 worker: pushes, receipts, rates, reconciler, sweep
 - [ ] B7 mobile foundation
 - [ ] B8 mobile features

@@ -20,7 +20,7 @@ const prepare = async (): Promise<void> => {
     );
   }
   if (env.SEED_ON_START) {
-    const db = createDb(env.DATABASE_URL, 2);
+    const db = createDb(env.DATABASE_URL, { poolSize: 2 });
     try {
       const result = await seed(db, { now: () => new Date(), rate: httpRate(env.RATES_URL) });
       process.stdout.write(`seed: ${result}\n`);

@@ -1,12 +1,16 @@
 // Everything with side effects, built once and injected. Tests replace the clock.
 import { Global, Module, type DynamicModule } from '@nestjs/common';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createDb, type Db } from '@kitty/db/client';
+import { httpRate, type RateLookup } from '@kitty/db/seed/seed';
 import Redis from 'ioredis';
 import type { Env } from '../config/env';
 import { createLogger, type Logger } from '../common/logger';
 import { createLimiter, type Limiter } from '../common/rate-limit/limiter';
 import { createPolicies, type Policy, type PolicyName } from '../common/rate-limit/policies';
 import { createAccessTokens, type AccessTokens } from '../modules/auth/domain/access-token';
+import { createRealtime, type Realtime } from '../modules/realtime/realtime';
+import { createJobs, type Jobs } from './jobs';
 
 export const CORE = Symbol('core');
 
@@ -19,6 +23,11 @@ export type Core = {
   readonly limiter: Limiter;
   readonly policies: Record<PolicyName, Policy>;
   readonly accessTokens: AccessTokens;
+  readonly realtime: Realtime;
+  readonly rates: RateLookup;
+  readonly jobs: Jobs;
+  /** SQL statements of the current request, for QUERY_COUNTER. */
+  readonly queries: AsyncLocalStorage<{ count: number }>;
   readonly close: () => Promise<void>;
 };
 
@@ -27,10 +36,23 @@ export type CoreOverrides = { readonly now?: () => Date; readonly logger?: Logge
 export const createCore = (env: Env, overrides: CoreOverrides = {}): Core => {
   const now = overrides.now ?? (() => new Date());
   const logger = overrides.logger ?? createLogger(env.LOG_LEVEL);
-  const db = createDb(env.DATABASE_URL);
+  const queries = new AsyncLocalStorage<{ count: number }>();
+  const db = createDb(env.DATABASE_URL, {
+    onQuery: () => {
+      const store = queries.getStore();
+      if (store) store.count += 1;
+    },
+  });
   // Fail fast while disconnected instead of queueing commands behind a dead Redis.
   const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1, enableOfflineQueue: false });
   redis.on('error', (error) => logger.warn({ reason: error.message }, 'redis error'));
+  const accessTokens = createAccessTokens({
+    secret: env.JWT_ACCESS_SECRET,
+    ttlSec: env.JWT_ACCESS_TTL_SEC,
+    now,
+  });
+  const realtime = createRealtime({ db, redis, accessTokens, logger, prefix: env.RL_KEY_PREFIX });
+  const jobs = createJobs({ redisUrl: env.REDIS_URL, prefix: env.QUEUE_PREFIX, logger });
   return {
     env,
     db,
@@ -39,12 +61,14 @@ export const createCore = (env: Env, overrides: CoreOverrides = {}): Core => {
     logger,
     limiter: createLimiter({ redis, prefix: env.RL_KEY_PREFIX, now: () => now().getTime() }),
     policies: createPolicies(env),
-    accessTokens: createAccessTokens({
-      secret: env.JWT_ACCESS_SECRET,
-      ttlSec: env.JWT_ACCESS_TTL_SEC,
-      now,
-    }),
+    accessTokens,
+    realtime,
+    rates: httpRate(env.RATES_URL),
+    jobs,
+    queries,
     close: async () => {
+      await realtime.close();
+      await jobs.close();
       redis.disconnect();
       await db.$disconnect();
     },

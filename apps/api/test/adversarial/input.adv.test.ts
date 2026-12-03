@@ -44,6 +44,8 @@ const endpoints: { path: string; method?: string; valid: Record<string, unknown>
   { path: '/auth/refresh', valid: { refreshToken: 'r'.repeat(43), deviceId: randomUUID() } },
   { path: '/auth/logout', valid: { refreshToken: 'r'.repeat(43), deviceId: randomUUID() } },
   { path: '/groups', valid: group },
+  { path: '/sync/push', valid: { deviceId: randomUUID(), mutations: [{ id: randomUUID() }] } },
+  { path: '/sync/pull', valid: { cursors: {} } },
   {
     path: '/devices/current',
     method: 'PUT',
@@ -82,6 +84,8 @@ describe('malformed input', () => {
       for (const wrong of [null, 42, {}, 'x'.repeat(5_000), "'; DROP TABLE users; --"]) {
         // Free-text and opaque fields may legitimately contain any short string.
         if (typeof wrong === 'string' && wrong.length <= (OPAQUE[field] ?? 0)) continue;
+        // An empty cursor map is a first sync.
+        if (field === 'cursors' && JSON.stringify(wrong) === '{}') continue;
         const reply = await send({ body: { ...endpoint.valid, [field]: wrong } });
         expectCleanError(reply, `${endpoint.path} ${field}=${String(wrong).slice(0, 10)}`);
         expect(reply.status).toBe(400);

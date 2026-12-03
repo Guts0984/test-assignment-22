@@ -43,13 +43,14 @@ export class GroupsService {
         at: this.core.now(),
       });
     });
+    await this.core.realtime.join(userId, input.id);
     return this.get(input.id);
   }
 
   /** The owner removes members; anyone may leave. Access ends with this transaction. */
   async removeMember(groupId: string, actorId: string, userId: string): Promise<void> {
     const now = this.core.now();
-    await this.core.db.$transaction(async (tx) => {
+    const changed = await this.core.db.$transaction(async (tx) => {
       const version = await bumpVersion(tx, groupId);
       const group = await tx.group.findUniqueOrThrow({ where: { id: groupId } });
       if (actorId !== userId && group.ownerId !== actorId) throw apiError('OWNER_REQUIRED');
@@ -69,6 +70,10 @@ export class GroupsService {
         data: { status: 'dropped' },
       });
       await memberHistory(tx, { groupId, userId, actorId, action: 'deleted', version, at: now });
+      return version;
     });
+    // After commit: the sockets leave first, then the rest of the group hears about it.
+    await this.core.realtime.revoke(userId, groupId);
+    this.core.realtime.groupChanged(groupId, changed);
   }
 }

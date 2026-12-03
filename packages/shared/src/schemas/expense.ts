@@ -26,7 +26,7 @@ const list = <T extends z.ZodType<{ userId: string }>>(item: T) =>
       'duplicate_member',
     )
     // Canonical order, so equal values compare equal whatever order a phone sent them in.
-    .transform((items) => [...items].sort((a, b) => compareIds(a.userId, b.userId)));
+    .overwrite((items) => [...items].sort((a, b) => compareIds(a.userId, b.userId)));
 
 export const payersSchema = list(z.strictObject({ userId: idSchema, amountMinor: amountSchema }));
 

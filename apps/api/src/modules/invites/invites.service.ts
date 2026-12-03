@@ -67,12 +67,14 @@ export class InvitesService {
     const invite = await this.find(code);
     const { groupId } = invite;
     const now = this.core.now();
+    let joinedAt: number | undefined;
     await this.core.db.$transaction(async (tx) => {
       const version = await bumpVersion(tx, groupId);
       const existing = await tx.groupMember.findUnique({
         where: { groupId_userId: { groupId, userId } },
       });
       if (existing && !existing.removedAt) return;
+
       if (existing?.removedAt && invite.createdAt <= existing.removedAt) {
         throw apiError('INVITE_INVALID');
       }
@@ -89,7 +91,12 @@ export class InvitesService {
         version,
         at: now,
       });
+      joinedAt = version;
     });
+    if (joinedAt !== undefined) {
+      await this.core.realtime.join(userId, groupId);
+      this.core.realtime.groupChanged(groupId, joinedAt);
+    }
     return groupId;
   }
 }

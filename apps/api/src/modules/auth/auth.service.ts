@@ -117,6 +117,7 @@ export class AuthService {
         data: { pushToken: null, revokedAt: now },
       });
     });
+    this.core.realtime.disconnectDevice(input.deviceId);
   }
 
   async me(userId: string): Promise<User> {

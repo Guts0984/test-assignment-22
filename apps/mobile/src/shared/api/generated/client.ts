@@ -290,6 +290,840 @@ export interface JoinedGroupDtoOutput {
   members: JoinedGroupDtoOutputMembersItem[];
 }
 
+export type ExpenseDtoOutputDataCategory = typeof ExpenseDtoOutputDataCategory[keyof typeof ExpenseDtoOutputDataCategory];
+
+
+export const ExpenseDtoOutputDataCategory = {
+  food: 'food',
+  transport: 'transport',
+  lodging: 'lodging',
+  groceries: 'groceries',
+  entertainment: 'entertainment',
+  utilities: 'utilities',
+  shopping: 'shopping',
+  other: 'other',
+} as const;
+
+export type ExpenseDtoOutputDataMoneyCurrency = typeof ExpenseDtoOutputDataMoneyCurrency[keyof typeof ExpenseDtoOutputDataMoneyCurrency];
+
+
+export const ExpenseDtoOutputDataMoneyCurrency = {
+  UAH: 'UAH',
+  USD: 'USD',
+  EUR: 'EUR',
+  PLN: 'PLN',
+  GBP: 'GBP',
+  JPY: 'JPY',
+} as const;
+
+export type ExpenseDtoOutputDataMoney = {
+  /**
+     * @maximum 1000000000000
+     * @exclusiveMinimum 0
+     */
+  amountMinor: number;
+  currency: ExpenseDtoOutputDataMoneyCurrency;
+};
+
+export type ExpenseDtoOutputDataPayersItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  userId: string;
+  /**
+     * @maximum 1000000000000
+     * @exclusiveMinimum 0
+     */
+  amountMinor: number;
+};
+
+export type ExpenseDtoOutputDataSplit = {
+  mode: 'equal';
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  participants: ({
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  userId: string;
+})[];
+} | {
+  mode: 'shares';
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  participants: ({
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  userId: string;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  weight: number;
+})[];
+} | {
+  mode: 'exact';
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  participants: ({
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  userId: string;
+  amountMinor: number | 0;
+})[];
+};
+
+export type ExpenseDtoOutputData = {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  category: ExpenseDtoOutputDataCategory;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$ */
+  date: string;
+  money: ExpenseDtoOutputDataMoney;
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  payers: ExpenseDtoOutputDataPayersItem[];
+  split: ExpenseDtoOutputDataSplit;
+  /**
+     * @nullable
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+  receiptId: string | null;
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  note: string;
+};
+
+export type ExpenseDtoOutputFieldVersions = {[key: string]: number};
+
+export type ExpenseDtoOutputFxStatus = typeof ExpenseDtoOutputFxStatus[keyof typeof ExpenseDtoOutputFxStatus];
+
+
+export const ExpenseDtoOutputFxStatus = {
+  not_needed: 'not_needed',
+  pending: 'pending',
+  fixed: 'fixed',
+} as const;
+
+export type ExpenseDtoOutputFx = {
+  status: ExpenseDtoOutputFxStatus;
+  /**
+     * @nullable
+     * @pattern ^\d+$
+     */
+  rateE9: string | null;
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
+  rateDate: string | null;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     * @nullable
+     */
+  baseAmountMinor: number | null;
+};
+
+export interface ExpenseDtoOutput {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  groupId: string;
+  data: ExpenseDtoOutputData;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  createdBy: string;
+  createdAt: string;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  version: number;
+  fieldVersions: ExpenseDtoOutputFieldVersions;
+  fx: ExpenseDtoOutputFx;
+  /** @nullable */
+  deletedAt: string | null;
+}
+
+export type PushRequestDtoMutationsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  [key: string]: unknown;
+};
+
+export interface PushRequestDto {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  deviceId: string;
+  /**
+     * @minItems 1
+     * @maxItems 500
+     */
+  mutations: PushRequestDtoMutationsItem[];
+}
+
+export type PushResponseDtoOutputResultsItemStatus = typeof PushResponseDtoOutputResultsItemStatus[keyof typeof PushResponseDtoOutputResultsItemStatus];
+
+
+export const PushResponseDtoOutputResultsItemStatus = {
+  applied: 'applied',
+  conflict: 'conflict',
+  rejected: 'rejected',
+} as const;
+
+export type PushResponseDtoOutputResultsItemCode = typeof PushResponseDtoOutputResultsItemCode[keyof typeof PushResponseDtoOutputResultsItemCode];
+
+
+export const PushResponseDtoOutputResultsItemCode = {
+  VALIDATION_FAILED: 'VALIDATION_FAILED',
+  BAD_JSON: 'BAD_JSON',
+  PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
+  UNSUPPORTED_MEDIA_TYPE: 'UNSUPPORTED_MEDIA_TYPE',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+  INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
+  EMAIL_TAKEN: 'EMAIL_TAKEN',
+  REFRESH_INVALID: 'REFRESH_INVALID',
+  REFRESH_REUSED: 'REFRESH_REUSED',
+  REFRESH_RACE: 'REFRESH_RACE',
+  FORBIDDEN: 'FORBIDDEN',
+  NOT_FOUND: 'NOT_FOUND',
+  GROUP_ACCESS_REVOKED: 'GROUP_ACCESS_REVOKED',
+  OWNER_REQUIRED: 'OWNER_REQUIRED',
+  OWNER_CANNOT_LEAVE: 'OWNER_CANNOT_LEAVE',
+  INVITE_INVALID: 'INVITE_INVALID',
+  NOT_A_MEMBER: 'NOT_A_MEMBER',
+  EXPENSE_NOT_FOUND: 'EXPENSE_NOT_FOUND',
+  EXPENSE_DELETED: 'EXPENSE_DELETED',
+  SETTLEMENT_NOT_FOUND: 'SETTLEMENT_NOT_FOUND',
+  ID_CONFLICT: 'ID_CONFLICT',
+  VERSION_INVALID: 'VERSION_INVALID',
+  IDEMPOTENCY_KEY_REUSED: 'IDEMPOTENCY_KEY_REUSED',
+  RECEIPT_NOT_FOUND: 'RECEIPT_NOT_FOUND',
+  RECEIPT_INVALID: 'RECEIPT_INVALID',
+  AMOUNT_TOO_LARGE: 'AMOUNT_TOO_LARGE',
+  RATE_LIMITED: 'RATE_LIMITED',
+  SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
+  INTERNAL: 'INTERNAL',
+} as const;
+
+export type PushResponseDtoOutputResultsItemConflictsItemField = typeof PushResponseDtoOutputResultsItemConflictsItemField[keyof typeof PushResponseDtoOutputResultsItemConflictsItemField];
+
+
+export const PushResponseDtoOutputResultsItemConflictsItemField = {
+  title: 'title',
+  category: 'category',
+  date: 'date',
+  money: 'money',
+  payers: 'payers',
+  split: 'split',
+  receiptId: 'receiptId',
+  note: 'note',
+} as const;
+
+export type PushResponseDtoOutputResultsItemConflictsItem = {
+  field: PushResponseDtoOutputResultsItemConflictsItemField;
+  mine: unknown;
+  theirs: unknown;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  version: number;
+};
+
+export type PushResponseDtoOutputResultsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  status: PushResponseDtoOutputResultsItemStatus;
+  replayed: boolean;
+  code?: PushResponseDtoOutputResultsItemCode;
+  conflicts?: PushResponseDtoOutputResultsItemConflictsItem[];
+};
+
+export type PushResponseDtoOutputSnapshotGroupsItemBaseCurrency = typeof PushResponseDtoOutputSnapshotGroupsItemBaseCurrency[keyof typeof PushResponseDtoOutputSnapshotGroupsItemBaseCurrency];
+
+
+export const PushResponseDtoOutputSnapshotGroupsItemBaseCurrency = {
+  UAH: 'UAH',
+  USD: 'USD',
+  EUR: 'EUR',
+  PLN: 'PLN',
+  GBP: 'GBP',
+  JPY: 'JPY',
+} as const;
+
+export type PushResponseDtoOutputSnapshotGroupsItemMembersItemRole = typeof PushResponseDtoOutputSnapshotGroupsItemMembersItemRole[keyof typeof PushResponseDtoOutputSnapshotGroupsItemMembersItemRole];
+
+
+export const PushResponseDtoOutputSnapshotGroupsItemMembersItemRole = {
+  owner: 'owner',
+  member: 'member',
+} as const;
+
+export type PushResponseDtoOutputSnapshotGroupsItemMembersItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  userId: string;
+  displayName: string;
+  role: PushResponseDtoOutputSnapshotGroupsItemMembersItemRole;
+  active: boolean;
+};
+
+export type PushResponseDtoOutputSnapshotGroupsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  name: string;
+  baseCurrency: PushResponseDtoOutputSnapshotGroupsItemBaseCurrency;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  ownerId: string;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  version: number;
+  members: PushResponseDtoOutputSnapshotGroupsItemMembersItem[];
+};
+
+export type PushResponseDtoOutputSnapshotExpensesItemDataCategory = typeof PushResponseDtoOutputSnapshotExpensesItemDataCategory[keyof typeof PushResponseDtoOutputSnapshotExpensesItemDataCategory];
+
+
+export const PushResponseDtoOutputSnapshotExpensesItemDataCategory = {
+  food: 'food',
+  transport: 'transport',
+  lodging: 'lodging',
+  groceries: 'groceries',
+  entertainment: 'entertainment',
+  utilities: 'utilities',
+  shopping: 'shopping',
+  other: 'other',
+} as const;
+
+export type PushResponseDtoOutputSnapshotExpensesItemDataMoneyCurrency = typeof PushResponseDtoOutputSnapshotExpensesItemDataMoneyCurrency[keyof typeof PushResponseDtoOutputSnapshotExpensesItemDataMoneyCurrency];
+
+
+export const PushResponseDtoOutputSnapshotExpensesItemDataMoneyCurrency = {
+  UAH: 'UAH',
+  USD: 'USD',
+  EUR: 'EUR',
+  PLN: 'PLN',
+  GBP: 'GBP',
+  JPY: 'JPY',
+} as const;
+
+export type PushResponseDtoOutputSnapshotExpensesItemDataMoney = {
+  /**
+     * @maximum 1000000000000
+     * @exclusiveMinimum 0
+     */
+  amountMinor: number;
+  currency: PushResponseDtoOutputSnapshotExpensesItemDataMoneyCurrency;
+};
+
+export type PushResponseDtoOutputSnapshotExpensesItemDataPayersItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  userId: string;
+  /**
+     * @maximum 1000000000000
+     * @exclusiveMinimum 0
+     */
+  amountMinor: number;
+};
+
+export type PushResponseDtoOutputSnapshotExpensesItemDataSplit = {
+  mode: 'equal';
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  participants: ({
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  userId: string;
+})[];
+} | {
+  mode: 'shares';
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  participants: ({
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  userId: string;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  weight: number;
+})[];
+} | {
+  mode: 'exact';
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  participants: ({
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  userId: string;
+  amountMinor: number | 0;
+})[];
+};
+
+export type PushResponseDtoOutputSnapshotExpensesItemData = {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  category: PushResponseDtoOutputSnapshotExpensesItemDataCategory;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$ */
+  date: string;
+  money: PushResponseDtoOutputSnapshotExpensesItemDataMoney;
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  payers: PushResponseDtoOutputSnapshotExpensesItemDataPayersItem[];
+  split: PushResponseDtoOutputSnapshotExpensesItemDataSplit;
+  /**
+     * @nullable
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+  receiptId: string | null;
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  note: string;
+};
+
+export type PushResponseDtoOutputSnapshotExpensesItemFieldVersions = {[key: string]: number};
+
+export type PushResponseDtoOutputSnapshotExpensesItemFxStatus = typeof PushResponseDtoOutputSnapshotExpensesItemFxStatus[keyof typeof PushResponseDtoOutputSnapshotExpensesItemFxStatus];
+
+
+export const PushResponseDtoOutputSnapshotExpensesItemFxStatus = {
+  not_needed: 'not_needed',
+  pending: 'pending',
+  fixed: 'fixed',
+} as const;
+
+export type PushResponseDtoOutputSnapshotExpensesItemFx = {
+  status: PushResponseDtoOutputSnapshotExpensesItemFxStatus;
+  /**
+     * @nullable
+     * @pattern ^\d+$
+     */
+  rateE9: string | null;
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
+  rateDate: string | null;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     * @nullable
+     */
+  baseAmountMinor: number | null;
+};
+
+export type PushResponseDtoOutputSnapshotExpensesItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  groupId: string;
+  data: PushResponseDtoOutputSnapshotExpensesItemData;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  createdBy: string;
+  createdAt: string;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  version: number;
+  fieldVersions: PushResponseDtoOutputSnapshotExpensesItemFieldVersions;
+  fx: PushResponseDtoOutputSnapshotExpensesItemFx;
+  /** @nullable */
+  deletedAt: string | null;
+};
+
+export type PushResponseDtoOutputSnapshotSettlementsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  groupId: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  from: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  to: string;
+  /**
+     * @maximum 1000000000000
+     * @exclusiveMinimum 0
+     */
+  amountMinor: number;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  createdBy: string;
+  createdAt: string;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  version: number;
+  /** @nullable */
+  deletedAt: string | null;
+};
+
+export type PushResponseDtoOutputSnapshotHistoryItemEntityType = typeof PushResponseDtoOutputSnapshotHistoryItemEntityType[keyof typeof PushResponseDtoOutputSnapshotHistoryItemEntityType];
+
+
+export const PushResponseDtoOutputSnapshotHistoryItemEntityType = {
+  expense: 'expense',
+  settlement: 'settlement',
+  member: 'member',
+} as const;
+
+export type PushResponseDtoOutputSnapshotHistoryItemAction = typeof PushResponseDtoOutputSnapshotHistoryItemAction[keyof typeof PushResponseDtoOutputSnapshotHistoryItemAction];
+
+
+export const PushResponseDtoOutputSnapshotHistoryItemAction = {
+  created: 'created',
+  updated: 'updated',
+  deleted: 'deleted',
+} as const;
+
+export type PushResponseDtoOutputSnapshotHistoryItemChangesItem = {
+  field: string;
+  old: unknown;
+  new: unknown;
+};
+
+export type PushResponseDtoOutputSnapshotHistoryItem = {
+  id: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  groupId: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  entityId: string;
+  entityType: PushResponseDtoOutputSnapshotHistoryItemEntityType;
+  action: PushResponseDtoOutputSnapshotHistoryItemAction;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  actorId: string;
+  at: string;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  version: number;
+  changes: PushResponseDtoOutputSnapshotHistoryItemChangesItem[];
+};
+
+export type PushResponseDtoOutputSnapshot = {
+  groups: PushResponseDtoOutputSnapshotGroupsItem[];
+  expenses: PushResponseDtoOutputSnapshotExpensesItem[];
+  settlements: PushResponseDtoOutputSnapshotSettlementsItem[];
+  history: PushResponseDtoOutputSnapshotHistoryItem[];
+};
+
+export interface PushResponseDtoOutput {
+  results: PushResponseDtoOutputResultsItem[];
+  snapshot: PushResponseDtoOutputSnapshot;
+}
+
+export type PullRequestDtoCursors = {[key: string]: number};
+
+export interface PullRequestDto {
+  cursors: PullRequestDtoCursors;
+}
+
+export type PullResponseDtoOutputGroupsItemBaseCurrency = typeof PullResponseDtoOutputGroupsItemBaseCurrency[keyof typeof PullResponseDtoOutputGroupsItemBaseCurrency];
+
+
+export const PullResponseDtoOutputGroupsItemBaseCurrency = {
+  UAH: 'UAH',
+  USD: 'USD',
+  EUR: 'EUR',
+  PLN: 'PLN',
+  GBP: 'GBP',
+  JPY: 'JPY',
+} as const;
+
+export type PullResponseDtoOutputGroupsItemMembersItemRole = typeof PullResponseDtoOutputGroupsItemMembersItemRole[keyof typeof PullResponseDtoOutputGroupsItemMembersItemRole];
+
+
+export const PullResponseDtoOutputGroupsItemMembersItemRole = {
+  owner: 'owner',
+  member: 'member',
+} as const;
+
+export type PullResponseDtoOutputGroupsItemMembersItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  userId: string;
+  displayName: string;
+  role: PullResponseDtoOutputGroupsItemMembersItemRole;
+  active: boolean;
+};
+
+export type PullResponseDtoOutputGroupsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  name: string;
+  baseCurrency: PullResponseDtoOutputGroupsItemBaseCurrency;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  ownerId: string;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  version: number;
+  members: PullResponseDtoOutputGroupsItemMembersItem[];
+};
+
+export type PullResponseDtoOutputExpensesItemDataCategory = typeof PullResponseDtoOutputExpensesItemDataCategory[keyof typeof PullResponseDtoOutputExpensesItemDataCategory];
+
+
+export const PullResponseDtoOutputExpensesItemDataCategory = {
+  food: 'food',
+  transport: 'transport',
+  lodging: 'lodging',
+  groceries: 'groceries',
+  entertainment: 'entertainment',
+  utilities: 'utilities',
+  shopping: 'shopping',
+  other: 'other',
+} as const;
+
+export type PullResponseDtoOutputExpensesItemDataMoneyCurrency = typeof PullResponseDtoOutputExpensesItemDataMoneyCurrency[keyof typeof PullResponseDtoOutputExpensesItemDataMoneyCurrency];
+
+
+export const PullResponseDtoOutputExpensesItemDataMoneyCurrency = {
+  UAH: 'UAH',
+  USD: 'USD',
+  EUR: 'EUR',
+  PLN: 'PLN',
+  GBP: 'GBP',
+  JPY: 'JPY',
+} as const;
+
+export type PullResponseDtoOutputExpensesItemDataMoney = {
+  /**
+     * @maximum 1000000000000
+     * @exclusiveMinimum 0
+     */
+  amountMinor: number;
+  currency: PullResponseDtoOutputExpensesItemDataMoneyCurrency;
+};
+
+export type PullResponseDtoOutputExpensesItemDataPayersItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  userId: string;
+  /**
+     * @maximum 1000000000000
+     * @exclusiveMinimum 0
+     */
+  amountMinor: number;
+};
+
+export type PullResponseDtoOutputExpensesItemDataSplit = {
+  mode: 'equal';
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  participants: ({
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  userId: string;
+})[];
+} | {
+  mode: 'shares';
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  participants: ({
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  userId: string;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  weight: number;
+})[];
+} | {
+  mode: 'exact';
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  participants: ({
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  userId: string;
+  amountMinor: number | 0;
+})[];
+};
+
+export type PullResponseDtoOutputExpensesItemData = {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  title: string;
+  category: PullResponseDtoOutputExpensesItemDataCategory;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$ */
+  date: string;
+  money: PullResponseDtoOutputExpensesItemDataMoney;
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  payers: PullResponseDtoOutputExpensesItemDataPayersItem[];
+  split: PullResponseDtoOutputExpensesItemDataSplit;
+  /**
+     * @nullable
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+     */
+  receiptId: string | null;
+  /**
+     * @minLength 0
+     * @maxLength 500
+     */
+  note: string;
+};
+
+export type PullResponseDtoOutputExpensesItemFieldVersions = {[key: string]: number};
+
+export type PullResponseDtoOutputExpensesItemFxStatus = typeof PullResponseDtoOutputExpensesItemFxStatus[keyof typeof PullResponseDtoOutputExpensesItemFxStatus];
+
+
+export const PullResponseDtoOutputExpensesItemFxStatus = {
+  not_needed: 'not_needed',
+  pending: 'pending',
+  fixed: 'fixed',
+} as const;
+
+export type PullResponseDtoOutputExpensesItemFx = {
+  status: PullResponseDtoOutputExpensesItemFxStatus;
+  /**
+     * @nullable
+     * @pattern ^\d+$
+     */
+  rateE9: string | null;
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+     */
+  rateDate: string | null;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     * @nullable
+     */
+  baseAmountMinor: number | null;
+};
+
+export type PullResponseDtoOutputExpensesItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  groupId: string;
+  data: PullResponseDtoOutputExpensesItemData;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  createdBy: string;
+  createdAt: string;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  version: number;
+  fieldVersions: PullResponseDtoOutputExpensesItemFieldVersions;
+  fx: PullResponseDtoOutputExpensesItemFx;
+  /** @nullable */
+  deletedAt: string | null;
+};
+
+export type PullResponseDtoOutputSettlementsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  groupId: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  from: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  to: string;
+  /**
+     * @maximum 1000000000000
+     * @exclusiveMinimum 0
+     */
+  amountMinor: number;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  createdBy: string;
+  createdAt: string;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  version: number;
+  /** @nullable */
+  deletedAt: string | null;
+};
+
+export type PullResponseDtoOutputHistoryItemEntityType = typeof PullResponseDtoOutputHistoryItemEntityType[keyof typeof PullResponseDtoOutputHistoryItemEntityType];
+
+
+export const PullResponseDtoOutputHistoryItemEntityType = {
+  expense: 'expense',
+  settlement: 'settlement',
+  member: 'member',
+} as const;
+
+export type PullResponseDtoOutputHistoryItemAction = typeof PullResponseDtoOutputHistoryItemAction[keyof typeof PullResponseDtoOutputHistoryItemAction];
+
+
+export const PullResponseDtoOutputHistoryItemAction = {
+  created: 'created',
+  updated: 'updated',
+  deleted: 'deleted',
+} as const;
+
+export type PullResponseDtoOutputHistoryItemChangesItem = {
+  field: string;
+  old: unknown;
+  new: unknown;
+};
+
+export type PullResponseDtoOutputHistoryItem = {
+  id: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  groupId: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  entityId: string;
+  entityType: PullResponseDtoOutputHistoryItemEntityType;
+  action: PullResponseDtoOutputHistoryItemAction;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  actorId: string;
+  at: string;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  version: number;
+  changes: PullResponseDtoOutputHistoryItemChangesItem[];
+};
+
+export type PullResponseDtoOutputCursors = {[key: string]: number};
+
+export interface PullResponseDtoOutput {
+  groups: PullResponseDtoOutputGroupsItem[];
+  expenses: PullResponseDtoOutputExpensesItem[];
+  settlements: PullResponseDtoOutputSettlementsItem[];
+  history: PullResponseDtoOutputHistoryItem[];
+  /** @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  revokedGroupIds: string[];
+  cursors: PullResponseDtoOutputCursors;
+}
+
 export type ErrorResponseErrorCode = typeof ErrorResponseErrorCode[keyof typeof ErrorResponseErrorCode];
 
 
@@ -1558,5 +2392,247 @@ export const invitesAccept = async (code: string, options?: Parameters<typeof ht
     method: 'POST'
 
 
+  }
+);}
+
+
+
+export type expensesGetResponse200 = {
+  data: ExpenseDtoOutput
+  status: 200
+}
+
+export type expensesGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type expensesGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type expensesGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type expensesGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type expensesGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type expensesGetResponse413 = {
+  data: ErrorResponse
+  status: 413
+}
+
+export type expensesGetResponse415 = {
+  data: ErrorResponse
+  status: 415
+}
+
+export type expensesGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type expensesGetResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type expensesGetResponseSuccess = (expensesGetResponse200) & {
+  headers: Headers;
+};
+export type expensesGetResponseError = (expensesGetResponse400 | expensesGetResponse401 | expensesGetResponse403 | expensesGetResponse404 | expensesGetResponse409 | expensesGetResponse413 | expensesGetResponse415 | expensesGetResponse429 | expensesGetResponse500) & {
+  headers: Headers;
+};
+
+export type expensesGetResponse = (expensesGetResponseSuccess | expensesGetResponseError)
+
+export const getExpensesGetUrl = (groupId: string,
+    expenseId: string,) => {
+
+
+
+
+  return `/groups/${groupId}/expenses/${expenseId}`
+}
+
+export const expensesGet = async (groupId: string,
+    expenseId: string, options?: Parameters<typeof http>[1]): Promise<expensesGetResponse> => {
+
+  return http<expensesGetResponse>(getExpensesGetUrl(groupId,expenseId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type syncPushResponse200 = {
+  data: PushResponseDtoOutput
+  status: 200
+}
+
+export type syncPushResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type syncPushResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type syncPushResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type syncPushResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type syncPushResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type syncPushResponse413 = {
+  data: ErrorResponse
+  status: 413
+}
+
+export type syncPushResponse415 = {
+  data: ErrorResponse
+  status: 415
+}
+
+export type syncPushResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type syncPushResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type syncPushResponseSuccess = (syncPushResponse200) & {
+  headers: Headers;
+};
+export type syncPushResponseError = (syncPushResponse400 | syncPushResponse401 | syncPushResponse403 | syncPushResponse404 | syncPushResponse409 | syncPushResponse413 | syncPushResponse415 | syncPushResponse429 | syncPushResponse500) & {
+  headers: Headers;
+};
+
+export type syncPushResponse = (syncPushResponseSuccess | syncPushResponseError)
+
+export const getSyncPushUrl = () => {
+
+
+
+
+  return `/sync/push`
+}
+
+export const syncPush = async (pushRequestDto: PushRequestDto, options?: Parameters<typeof http>[1]): Promise<syncPushResponse> => {
+
+  return http<syncPushResponse>(getSyncPushUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(pushRequestDto)
+  }
+);}
+
+
+
+export type syncPullResponse200 = {
+  data: PullResponseDtoOutput
+  status: 200
+}
+
+export type syncPullResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type syncPullResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type syncPullResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type syncPullResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type syncPullResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type syncPullResponse413 = {
+  data: ErrorResponse
+  status: 413
+}
+
+export type syncPullResponse415 = {
+  data: ErrorResponse
+  status: 415
+}
+
+export type syncPullResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type syncPullResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type syncPullResponseSuccess = (syncPullResponse200) & {
+  headers: Headers;
+};
+export type syncPullResponseError = (syncPullResponse400 | syncPullResponse401 | syncPullResponse403 | syncPullResponse404 | syncPullResponse409 | syncPullResponse413 | syncPullResponse415 | syncPullResponse429 | syncPullResponse500) & {
+  headers: Headers;
+};
+
+export type syncPullResponse = (syncPullResponseSuccess | syncPullResponseError)
+
+export const getSyncPullUrl = () => {
+
+
+
+
+  return `/sync/pull`
+}
+
+export const syncPull = async (pullRequestDto: PullRequestDto, options?: Parameters<typeof http>[1]): Promise<syncPullResponse> => {
+
+  return http<syncPullResponse>(getSyncPullUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(pullRequestDto)
   }
 );}

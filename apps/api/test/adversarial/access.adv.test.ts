@@ -3,6 +3,8 @@ import { RequestMethod } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AuthController } from '../../src/modules/auth/auth.controller';
 import { DevicesController } from '../../src/modules/devices/devices.controller';
+import { ExpensesController } from '../../src/modules/expenses/expenses.controller';
+import { SyncController } from '../../src/modules/sync/sync.controller';
 import { GroupsController } from '../../src/modules/groups/groups.controller';
 import { InvitesController } from '../../src/modules/invites/invites.controller';
 import { client, createGroup, join, register, type Account } from '../attacker/client';
@@ -39,12 +41,15 @@ const routes: Route[] = [
   DevicesController,
   GroupsController,
   InvitesController,
+  SyncController,
+  ExpensesController,
 ].flatMap(routesOf);
 
 const fill = (path: string) =>
   path
     .replace(':groupId', groupId)
     .replace(':userId', member.userId)
+    .replace(':expenseId', randomUUID())
     .replace(':code', 'x'.repeat(43));
 
 describe('route sweep', () => {

@@ -58,3 +58,68 @@ const token = login.body.tokens.accessToken;
 const groups = await call('GET', '/groups', undefined, token);
 expect(groups.body.groups.length >= 3, 'the seeded groups are listed');
 expect((await call('GET', '/docs/')).status === 200, 'Swagger is served on /docs');
+
+// Sync and realtime through nginx. The socket speaks the Socket.IO protocol directly, so
+// the smoke test needs no installed packages.
+const socket = new WebSocket(`${base.replace('http', 'ws')}/socket.io/?EIO=4&transport=websocket`);
+const frames = [];
+socket.addEventListener('message', ({ data }) => frames.push(String(data)));
+const frame = async (prefix) => {
+  const deadline = Date.now() + 5000;
+  while (Date.now() < deadline) {
+    const found = frames.find((f) => f.startsWith(prefix));
+    if (found) return found;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  throw new Error(`smoke: no socket frame ${prefix}`);
+};
+await frame('0');
+socket.send(`40${JSON.stringify({ token })}`);
+await frame('40');
+expect(true, 'an authenticated websocket connects through nginx');
+
+const groupId = randomUUID();
+const userId = (await call('GET', '/me', undefined, token)).body.id;
+const deviceId = randomUUID();
+const send = async (mutation) => {
+  const reply = await call('POST', '/sync/push', { deviceId, mutations: [mutation] }, token);
+  return reply.status === 200 && reply.body.results.every((r) => r.status === 'applied');
+};
+expect(
+  await send({
+    id: randomUUID(),
+    groupId,
+    type: 'group.create',
+    name: 'Smoke',
+    baseCurrency: 'UAH',
+  }),
+  'a group is created through sync',
+);
+await frame('42["access.changed"');
+expect(
+  await send({
+    id: randomUUID(),
+    groupId,
+    type: 'expense.create',
+    expenseId: randomUUID(),
+    data: {
+      title: 'Smoke',
+      category: 'food',
+      date: '2026-03-10',
+      money: { amountMinor: 100, currency: 'UAH' },
+      payers: [{ userId, amountMinor: 100 }],
+      split: { mode: 'equal', participants: [{ userId }] },
+      receiptId: null,
+      note: '',
+    },
+  }),
+  'an expense is pushed',
+);
+await frame('42["group.changed"');
+expect(true, 'the change is announced on the socket');
+const pull = await call('POST', '/sync/pull', { cursors: {} }, token);
+expect(
+  pull.body.expenses.some((e) => e.groupId === groupId),
+  'the expense is pulled back',
+);
+socket.close();

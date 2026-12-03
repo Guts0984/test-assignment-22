@@ -41,6 +41,9 @@ export const testEnv = (databaseUrl: string, overrides: Record<string, string> =
     ARGON2_MEMORY_KIB: '64',
     ARGON2_TIME_COST: '1',
     RL_KEY_PREFIX: `test-${randomBytes(6).toString('hex')}`,
+    QUEUE_PREFIX: `test-${randomBytes(6).toString('hex')}`,
+    RATES_URL: `http://127.0.0.1:${process.env.RATES_HOST_PORT ?? '4001'}`,
+    QUERY_COUNTER: 'true',
     // No proxy in front: X-Forwarded-For from a client must be ignored.
     TRUSTED_PROXY_CIDRS: '10.255.255.1/32',
     ...loose,
@@ -59,7 +62,8 @@ export const startApi = async (
   const logger = createLogger('info', { write: (line: string) => void lines.push(line) });
   const core = createCore(testEnv(databaseUrl, overrides), { now: clock.now, logger });
   const app = await createApp(core);
-  await app.listen(0, '127.0.0.1');
+  // All interfaces: Toxiproxy reaches the api from its container.
+  await app.listen(0, '0.0.0.0');
   await waitForRedis(core);
   const port = (app.getHttpServer().address() as AddressInfo).port;
   return {

@@ -14,8 +14,9 @@ export const createApp = async (core: Core): Promise<NestExpressApplication> => 
     logger: core.env.LOG_LEVEL === 'silent' ? false : ['error', 'warn'],
     abortOnError: false,
   });
-  configureHttp(app, core.env, core.logger);
+  configureHttp(app, core.env, core.logger, core.queries);
   SwaggerModule.setup('docs', app, buildOpenApi(app), { jsonDocumentUrl: 'docs/openapi.json' });
   await app.init();
+  core.realtime.attach(app.getHttpServer());
   return app;
 };

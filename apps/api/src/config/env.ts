@@ -37,6 +37,8 @@ const schema = z.object({
   ARGON2_TIME_COST: int(2),
   ARGON2_PARALLELISM: int(1),
   INVITE_TTL_DAYS: int(7),
+  QUERY_COUNTER: flag.default(false),
+  QUEUE_PREFIX: z.string().default('kitty'),
 
   RL_KEY_PREFIX: z.string().default('rl'),
   RL_LOGIN_IP_MAX: int(20),
