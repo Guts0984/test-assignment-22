@@ -2,7 +2,8 @@
 upstream api {
     zone api 64k;
     resolver 127.0.0.11 valid=5s ipv6=off;
-    server api:${API_PORT} resolve;
+    # Never take a copy out of rotation for 10s because it was restarting: retry it at once.
+    server api:${API_PORT} resolve max_fails=0;
     keepalive 64;
 }
 

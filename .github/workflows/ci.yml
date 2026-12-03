@@ -26,6 +26,7 @@ jobs:
       - run: pnpm build
       - run: pnpm typecheck
       - run: pnpm lint
+      - run: pnpm openapi:check
       - run: pnpm test
 
   integration:
@@ -42,6 +43,7 @@ jobs:
       - run: pnpm services
       - run: pnpm build
       - run: pnpm test:int
+      - run: pnpm test:adv
       - if: failure()
         run: docker compose logs --no-color --tail 200
 

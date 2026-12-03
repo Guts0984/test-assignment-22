@@ -2,10 +2,11 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { Client } from 'pg';
 
-const root = fileURLToPath(new URL('../../..', import.meta.url));
+// __dirname exists both under Vitest and in CommonJS consumers.
+const root = resolve(__dirname, '../../..');
 
 export const loadRootEnv = (): void => {
   const file = `${root}/.env`;

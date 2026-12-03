@@ -1,12 +1,20 @@
-import 'reflect-metadata';
-import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
-import { env } from './config/env';
+import { createApp } from './bootstrap';
+import { loadEnv } from './config/env';
+import { createCore } from './infra/core';
 
-const bootstrap = async (): Promise<void> => {
-  const app = await NestFactory.create(AppModule);
-  app.enableShutdownHooks();
-  await app.listen(env.API_PORT, '0.0.0.0');
+const start = async (): Promise<void> => {
+  const core = createCore(loadEnv());
+  const app = await createApp(core);
+  await app.listen(core.env.API_PORT, '0.0.0.0');
+  core.logger.info({ port: core.env.API_PORT }, 'api listening');
+  const stop = (): void => {
+    void app
+      .close()
+      .then(core.close)
+      .then(() => process.exit(0));
+  };
+  process.once('SIGTERM', stop);
+  process.once('SIGINT', stop);
 };
 
-void bootstrap();
+void start();

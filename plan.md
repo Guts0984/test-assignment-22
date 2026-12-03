@@ -286,6 +286,8 @@ No technology named by CLAUDE.md is forbidden by the assignment, so no block was
 | A42 | Refinement of A15 and §4.4 | Pull is one response without pages (5 000 expenses must arrive in one first sync); `SYNC_PULL_LIMIT` and `membershipVersion` are dropped. A group the phone has a cursor for but is no longer a member of is returned in `revokedGroupIds`. The push response carries a snapshot of the entities it touched. |
 | A43 | Local database | The phone's SQL migrations and the engine's local writes live in `packages/shared/src/sync/local` behind a SQLite port, so the app and the simulated test device run identical code. A visible row = last server state + pending outbox changes on top. |
 | A44 | Group creation | A group can be created offline: it is a `group.create` mutation. |
+| A45 | Refinement of A9 | The successor of a refresh token is derived from it (HMAC with the server pepper). Within `REFRESH_GRACE_MS`, the same device presenting the just-rotated token gets the **same** successor (200), so parallel refreshes and a lost response never sign the person out; there is no `REFRESH_RACE` answer. Once the successor has been used, or after the window, or from another device, the whole family is revoked. Trade-off: a refresh response lost for longer than the window signs the person out. |
+| A46 | Sessions and invites | One live session family per installation: signing in revokes earlier ones on that device. A removed member can come back only through an invite created after the removal. Access tokens are checked without a database lookup (10 minute lifetime); group access is read from Postgres on every request, so removal is immediate. |
 
 ---
 
@@ -661,8 +663,8 @@ Every commit: `pnpm verify` green locally (typecheck, lint, openapi:check from B
 - [x] Plan approved (2026-12-03), with the branch/push/CI workflow in §8.1
 - [x] B1 scaffold, compose, stubs, CI (branch dev1; CI run 47102471804 red, fix d50a6d3 green and merged to main)
 - [x] B2 shared: money, FX, balances, settle-up, merge, protocol, engine core (branch dev2, CI green, merged)
-- [x] B3 db schema, constraints, seed (branch dev3)
-- [ ] B4 api core: auth, groups, invites, access, errors, OpenAPI client, limiter
+- [x] B3 db schema, constraints, seed (branch dev3, CI green, merged)
+- [x] B4 api core: auth, groups, invites, access, errors, OpenAPI client, limiter (branch dev4)
 - [ ] B5 sync and realtime
 - [ ] B6 worker: pushes, receipts, rates, reconciler, sweep
 - [ ] B7 mobile foundation

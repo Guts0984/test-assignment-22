@@ -4,9 +4,10 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { createDb } from '@kitty/db/client';
 import { httpRate, seed } from '@kitty/db/seed/seed';
-import { env } from './config/env';
+import { loadEnv } from './config/env';
 
 const prepare = async (): Promise<void> => {
+  const env = loadEnv();
   if (env.MIGRATE_ON_START) {
     const cwd = join(dirname(require.resolve('@kitty/db/client')), '..');
     execFileSync(
