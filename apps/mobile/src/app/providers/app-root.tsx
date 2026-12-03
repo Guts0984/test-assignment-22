@@ -11,7 +11,7 @@ import { ServicesProvider, useUser, type Services } from '@/shared/model/service
 import { secureStore } from '@/shared/secure/store';
 import { Screen, Txt, useColors } from '@/shared/ui/kit';
 import { backgroundUpload } from '../../../modules/background-upload';
-import { askPermission, listenForTaps } from '../push/notifications';
+import { askPermission, listenForTaps, pushRegistration } from '../push/notifications';
 import { createServices } from './create-services';
 import { files } from './files';
 import { rememberLink, takeLink } from './pending-link';
@@ -30,6 +30,7 @@ const boot = (): Promise<Services> =>
     secrets: secureStore,
     uploads: backgroundUpload,
     files,
+    push: pushRegistration,
     now: () => new Date(),
     newId,
     platform: Platform.OS === 'ios' ? 'ios' : 'android',

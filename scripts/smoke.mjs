@@ -146,3 +146,15 @@ for (let attempt = 0; attempt < 100 && link?.status !== 200; attempt += 1) {
 expect(link.status === 200, 'the worker verifies it');
 expect((await fetch(link.body.url)).status === 200, 'the signed link serves the photo');
 expect((await fetch(link.body.url.split('?')[0])).status === 403, 'the bucket is private');
+
+// nginx's own refusals use the shared error shape, like everything the api sends.
+const huge = await fetch(`${base}/auth/login`, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ pad: 'x'.repeat(2 * 1024 * 1024) }),
+});
+const hugeBody = await huge.text();
+expect(
+  huge.status === 413 && JSON.parse(hugeBody).error.code === 'PAYLOAD_TOO_LARGE',
+  'nginx answers an oversized body with a JSON error',
+);

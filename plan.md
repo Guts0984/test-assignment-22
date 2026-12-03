@@ -235,6 +235,7 @@ Block numbers refer to §8. Test paths are planned; they are created in the bloc
 | DV14 | Plan §4.6 had `expense_payers`, `expense_split` and `sync_conflicts` tables | — | Payers and split are `jsonb` columns on the expense (written and read as one document, which keeps sync at a constant number of statements); the normalized money is in `ledger_entries`, guarded by deferred triggers. A conflict is persisted in the stored mutation result and on the phone, so no separate table. Passwords use `@node-rs/argon2` (argon2id, prebuilt, no build scripts). |
 | DV15 | Plan §8: B7 and B8 are two commits | commit plan | Delivered as **one** commit: the app shell wires the receipt, push and expense features directly, so a B7-only tree would have needed throwaway screens. |
 | DV16 | Flows M2 and M3 use "the second phone" | assignment e2e | The second phone is a second install of the same build under the id `dev.kitty.app.b` (its own SQLite, keystore, session and device id) on the same emulator or simulator: two emulators plus Docker do not fit this machine, and macOS runners are slower still. |
+| DV17 | CLAUDE.md: "generic auth errors, so the API doesn't reveal which emails exist" | CLAUDE.md vs product need | Login and refresh errors are generic. Register returns `EMAIL_TAKEN`, because a person must learn why sign-up failed; it is rate-limited per IP and per email (docs/SECURITY-TESTS.md "Known and accepted"). |
 
 No technology named by CLAUDE.md is forbidden by the assignment, so no block was removed.
 
@@ -304,6 +305,14 @@ No technology named by CLAUDE.md is forbidden by the assignment, so no block was
 | A58 | Local list | The first version re-reads every query after any local write and has no extra index; optimizations come with measurements (B11). |
 | A59 | iOS server stack | GitHub macOS runners have no Docker, so the `ios` job runs the same api, worker and stubs natively with Postgres, Redis, MinIO, nginx and Toxiproxy from Homebrew (`scripts/ci/native-stack.mjs`). Docker is still what every other job and the dev machine use. |
 | A60 | Loose limits | e2e, perf and acceptance start the stack with `infra/compose.loose-limits.yml` (`pnpm stack:loose`). |
+| A62 | Login limits | The per-email login limits do not apply to a device that has already signed in to that account, so an attacker cannot lock the owner out. That database check runs only after the IP buckets allowed the request. |
+| A69 | Device ids | A device id with a live session of another account is refused (`DEVICE_IN_USE`); the phone then generates a new device id and push token. After a logout the id is free for the next account. |
+| A63 | Immediate token stop | Logout, refresh-token reuse and a device switching accounts record a revocation time per device in Redis (TTL = access-token lifetime); older access tokens are refused. If Redis is down the check fails open and tokens expire within their lifetime. |
+| A64 | Pending rates | Each pass fixes the least recently tried expenses first (`rate_tried_at`), so dates that never resolve cannot starve newer ones. |
+| A65 | Dates and notes | New expense dates must be 2000-01-01..2099-12-31 (checked on push and in the form); stored dates are read as any ISO date, so older rows never break pull. Notes may contain line breaks (CRLF stored as LF). |
+| A66 | Receipt photo life | The phone keeps a photo until the attaching change leaves the outbox; if the server swept the upload meanwhile, it is uploaded again. |
+| A67 | Offline logout | Logout clears the app's notifications from the shade; new ones are hidden by the handler while nobody is signed in. The phone stays registered with the OS so the next sign-in gets pushes. |
+| A68 | Parallel checkouts | A second checkout on one machine sets its own `COMPOSE_PROJECT_NAME` and host ports in `.env` (every published port is an env variable). |
 | A61 | e2e network cut | The e2e build reaches the server only through Toxiproxy; flows cut it over its HTTP API on both platforms. |
 
 ---
@@ -556,6 +565,8 @@ All in `.env.example` with comments and safe placeholders; `.env` is gitignored.
 | `QUERY_COUNTER` | adds `X-Query-Count` (perf and tests only) | no | `false` | api |
 | `ANDROID_CERT_SHA256` / `IOS_APP_ID` | values for `assetlinks.json` / AASA | no | placeholder | api |
 | `TOXIPROXY_HOST_PORT` / `TOXIPROXY_API_PORT` | e2e proxy ports (profile `e2e`) | no | `18080` / `8474` | compose, tests, e2e |
+| `TOXIPROXY_TEST_PORT_FIRST` / `TOXIPROXY_TEST_PORT_LAST` | host ports of the 9 test proxies | no | `18081` / `18089` | compose, adversarial tests |
+| `COMPOSE_PROJECT_NAME` | compose project name; change it, and the host ports, to run a second checkout | no | `kitty` | compose |
 | **perf/acceptance profile** `perf/.env.perf` | overrides: every `RL_*_MAX` ×100 (e.g. `RL_SYNC_DEVICE_MAX=100000`), `QUERY_COUNTER=true`, `RATES_ADMIN_ENABLED=true`, `SEED_ON_START=false` | no | — | `pnpm perf`, `pnpm acceptance:*` |
 | `EXPO_PUBLIC_API_URL` | API base URL | no | `http://10.0.2.2:8080` | mobile |
 | `EXPO_PUBLIC_WS_URL` | Socket.IO URL | no | `ws://10.0.2.2:8080` | mobile |

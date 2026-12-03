@@ -67,6 +67,35 @@ const mutations = [
     to: 'if (this) return true;',
     tests: api('ratelimit.adv.test.ts'),
   },
+  {
+    name: 'known-device exemption from the per-email login limit',
+    file: 'apps/api/src/common/rate-limit/policies.ts',
+    from: 'skip: () => knownDevice(email, deviceId),',
+    to: 'skip: async () => false,',
+    tests: api('ratelimit.adv.test.ts'),
+  },
+  {
+    name: 'device id takeover guard',
+    file: 'apps/api/src/modules/auth/auth.service.ts',
+    from: "if (busy) throw apiError('DEVICE_IN_USE');",
+    to: 'void busy;',
+    tests: api('tokens.adv.test.ts'),
+  },
+  {
+    name: 'access token revocation check',
+    file: 'apps/api/src/modules/auth/domain/access-token.ts',
+    from: 'if (ended !== undefined && parsed.ims < ended) return undefined;',
+    to: 'void ended;',
+    tests: api('tokens.adv.test.ts'),
+  },
+  {
+    name: 'least recently tried pending rates first',
+    file: 'packages/db/src/fx.ts',
+    from: 'ORDER BY e.rate_tried_at ASC NULLS FIRST, e.id',
+    to: 'ORDER BY e.id',
+    build: '@kitty/db',
+    tests: api('money-sync.adv.test.ts'),
+  },
 ];
 
 const pnpm = (args) => spawnSync('pnpm', args, { encoding: 'utf8' });

@@ -121,6 +121,7 @@ export function ExpenseFormView({ initial, receiptId, nameOf, onSubmit, children
       <Input
         testID="note"
         label="Note"
+        multiline
         value={note.value}
         onChangeText={note.onChange}
         error={errors.note}

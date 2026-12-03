@@ -6,6 +6,7 @@ import { ok, type Result } from '@kitty/shared/result';
 import { z } from 'zod';
 import { call, type ApiFailure } from '@/shared/api/call';
 import { authLogin, authLogout, authRegister, devicesUpdate } from '@/shared/api/generated/client';
+import { logger } from '@/shared/lib/logger';
 import type { Services, User } from '@/shared/model/services';
 
 const sessionSchema = z.object({
@@ -42,6 +43,9 @@ export const wipeLocal = async (services: Services): Promise<void> => {
     await tx.run('DELETE FROM meta');
   });
   await services.files.removeAll();
+  await services.push.clearShown().catch((error: unknown) => {
+    logger.warn('clearing notifications failed', { reason: String(error) });
+  });
 };
 
 export const flushPendingLogout = async (services: Services): Promise<void> => {
@@ -83,16 +87,26 @@ export const signIn = async (
   input: Credentials,
 ): Promise<Result<void, ApiFailure>> => {
   await flushPendingLogout(services);
-  const device = {
-    deviceId: await ensureSecret(services, 'deviceId'),
-    platform: services.platform,
+  const attempt = async () => {
+    const device = {
+      deviceId: await ensureSecret(services, 'deviceId'),
+      platform: services.platform,
+    };
+    const { email, password, displayName } = input;
+    return call(() =>
+      displayName === undefined
+        ? authLogin({ email, password, ...device })
+        : authRegister({ email, password, displayName, ...device }),
+    );
   };
-  const { email, password, displayName } = input;
-  const reply = await call(() =>
-    displayName === undefined
-      ? authLogin({ email, password, ...device })
-      : authRegister({ email, password, displayName, ...device }),
-  );
+  let reply = await attempt();
+  if (!reply.ok && reply.error.code === 'DEVICE_IN_USE') {
+    // Another account still holds this installation id (an iOS keychain survives a
+    // reinstall): become a new device instead.
+    await services.secrets.remove('deviceId');
+    await services.secrets.remove('pushToken');
+    reply = await attempt();
+  }
   if (!reply.ok) return reply;
   await start(services, reply.value);
   return ok(undefined);

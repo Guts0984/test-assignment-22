@@ -28,7 +28,8 @@ export class RateLimitGuard implements CanActivate {
     const http = context.switchToHttp();
     const req = http.getRequest<AuthedRequest>();
     const policy = this.core.policies[name];
-    for (const bucket of policy.buckets(req, req.identity)) {
+    for (const bucket of await policy.buckets(req, req.identity)) {
+      if (bucket.skip && (await bucket.skip())) continue;
       const result = await this.core.limiter(bucket.key, bucket.limit, policy.onOutage);
       if (!result.allowed) {
         http.getResponse<Response>().setHeader('retry-after', String(result.retryAfterSec));

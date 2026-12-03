@@ -194,7 +194,8 @@ services:
       - '127.0.0.1:${TOXIPROXY_API_PORT:-8474}:8474'
       - '${TOXIPROXY_HOST_PORT:-18080}:18080'
       # Spare listeners for the adversarial tests, which proxy an api running on the host.
-      - '127.0.0.1:18081-18089:18081-18089'
+      # FIRST..LAST must span 9 ports.
+      - '127.0.0.1:${TOXIPROXY_TEST_PORT_FIRST:-18081}-${TOXIPROXY_TEST_PORT_LAST:-18089}:18081-18089'
     extra_hosts:
       - 'host.docker.internal:host-gateway'
 

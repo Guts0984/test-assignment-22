@@ -159,13 +159,49 @@ describe('receipt uploads', () => {
     await processUploads(services);
     await processUploads(services);
     fakes.uploads.set(ME, 'succeeded');
-    expect(await processUploads(services)).toBe(0);
-    expect(fakes.files.size).toBe(0);
+    // Attached locally, but the server has not accepted it yet: the photo stays.
+    expect(await processUploads(services)).toBe(1);
+    expect(fakes.files.size).toBe(1);
     const mutations = (await services.db.query('SELECT mutation_json FROM outbox')).map(
       (r) => JSON.parse(String(r.mutation_json)) as { type: string; changes?: unknown },
     );
     expect(mutations.filter((m) => m.type === 'expense.update')).toMatchObject([
       { changes: { receiptId: ME } },
     ]);
+    // The server acknowledged the change.
+    await services.db.run('DELETE FROM outbox');
+    expect(await processUploads(services)).toBe(0);
+    expect(fakes.files.size).toBe(0);
+  });
+
+  it('uploads again when the server swept the photo before the attachment arrived', async () => {
+    const { services, fakes, id } = await phoneWithExpense();
+    await services.session.adopt({ accessToken: 'a', refreshToken: 'r' });
+    await queueReceipt(services, { receiptId: ME, groupId: GROUP, expenseId: id, uri: 'tmp.jpg' });
+    let swept = false;
+    fakes.state.server = ({ path }) => {
+      if (path.endsWith('/receipts')) return { status: 200, body: { url: 'u', fields: {} } };
+      if (swept && path.endsWith('/uploaded')) {
+        return {
+          status: 404,
+          body: { error: { code: 'RECEIPT_NOT_FOUND', message: 'gone', requestId: 'r' } },
+        };
+      }
+      return { status: 204 };
+    };
+    await processUploads(services);
+    fakes.uploads.set(ME, 'succeeded');
+    await processUploads(services);
+    // The server refused the attachment and the pull restored the old expense.
+    swept = true;
+    await services.db.run('DELETE FROM outbox');
+    await services.db.run('UPDATE expenses SET data_json = ? WHERE id = ?', [
+      JSON.stringify(dinner),
+      id,
+    ]);
+    expect(await processUploads(services)).toBe(1);
+    expect(fakes.files.size).toBe(1);
+    const [row] = await services.db.query('SELECT state FROM uploads');
+    expect(row?.state).toBe('queued');
   });
 });

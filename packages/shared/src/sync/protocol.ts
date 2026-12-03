@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { errorCodeSchema } from '../errors/codes';
-import { amountSchema, currencySchema, dateSchema, idSchema, textSchema } from '../schemas/common';
+import {
+  amountSchema,
+  currencySchema,
+  dateInRange,
+  dateSchema,
+  idSchema,
+  textSchema,
+} from '../schemas/common';
 import { expenseDataSchema, expenseFieldSchema, expenseFieldSchemas } from '../schemas/expense';
 
 export const SYNC_MAX_BATCH = 500;
@@ -74,12 +81,19 @@ export const conflictSchema = z.strictObject({
 });
 export type FieldConflict = z.infer<typeof conflictSchema>;
 
+export const MAX_RESULT_DETAILS = 5;
+
 export const mutationResultSchema = z.strictObject({
   id: idSchema,
   status: z.enum(['applied', 'conflict', 'rejected']),
   /** True when this is the stored answer of an earlier request with the same key. */
   replayed: z.boolean(),
   code: errorCodeSchema.optional(),
+  /** For VALIDATION_FAILED: which fields failed (at most MAX_RESULT_DETAILS). */
+  details: z
+    .array(z.strictObject({ path: z.string(), issue: z.string() }))
+    .max(MAX_RESULT_DETAILS)
+    .optional(),
   conflicts: z.array(conflictSchema).optional(),
 });
 export type MutationResult = z.infer<typeof mutationResultSchema>;
@@ -174,3 +188,20 @@ export const pullResponseSchema = snapshotSchema.extend({
   cursors: z.record(idSchema, version),
 });
 export type PullResponse = z.infer<typeof pullResponseSchema>;
+
+/** The date a mutation sets, if any. */
+const dateSet = (m: Mutation): string | undefined =>
+  m.type === 'expense.create'
+    ? m.data.date
+    : m.type === 'expense.update'
+      ? m.changes.date
+      : undefined;
+
+/** What the server accepts as new input: stored rows may predate this rule. */
+export const mutationInputSchema = mutationSchema.superRefine((m, ctx) => {
+  const date = dateSet(m);
+  if (date !== undefined && !dateInRange(date)) {
+    const parent = m.type === 'expense.create' ? 'data' : 'changes';
+    ctx.addIssue({ code: 'custom', path: [parent, 'date'], message: 'date_out_of_range' });
+  }
+});

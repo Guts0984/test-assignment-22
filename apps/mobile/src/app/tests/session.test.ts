@@ -60,6 +60,8 @@ describe('logout', () => {
     await signOut(services);
     expect(services.user.get()).toBeUndefined();
     expect(fakes.secrets.has('pendingLogout')).toBe(true);
+    // The server cannot be told yet: what the old account showed is cleared at once.
+    expect(fakes.push.cleared).toBe(1);
     fakes.state.server = () => ({ status: 204 });
     await flushPendingLogout(services);
     expect(fakes.secrets.has('pendingLogout')).toBe(false);
@@ -70,6 +72,28 @@ describe('logout', () => {
 });
 
 describe('sign in', () => {
+  it('becomes a new device when another account still holds this one', async () => {
+    const fakes = createFakes();
+    const services = await createServices(fakes.platform);
+    fakes.secrets.set('deviceId', '55555555-5555-4555-8555-555555555555');
+    const sent: unknown[] = [];
+    fakes.state.server = ({ path, body }) => {
+      if (path !== '/auth/login') return { status: 204 };
+      sent.push((body as { deviceId: string }).deviceId);
+      return sent.length === 1
+        ? {
+            status: 409,
+            body: { error: { code: 'DEVICE_IN_USE', message: 'in use', requestId: 'r' } },
+          }
+        : { status: 200, body: { user: { id: ME, displayName: 'Anya' }, tokens: tokens(8) } };
+    };
+    expect((await signIn(services, { email: 'a@b.dev', password: 'password1' })).ok).toBe(true);
+    services.sync.stop();
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).not.toBe(sent[0]);
+    expect(fakes.secrets.get('deviceId')).toBe(sent[1]);
+  });
+
   it('keeps tokens out of SQLite', async () => {
     const fakes = createFakes();
     const services = await createServices(fakes.platform);

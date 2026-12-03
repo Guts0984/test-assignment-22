@@ -125,6 +125,63 @@ describe('logout and secrets', () => {
     expect(again.status).toBe(401);
   });
 
+  it('stops access tokens at once on logout and on family revocation', async () => {
+    const leaving = await register(api.port);
+    await client({ port: api.port }).post('/auth/logout', {
+      body: { refreshToken: leaving.refreshToken, deviceId: leaving.deviceId },
+    });
+    expect((await me(leaving.accessToken)).status).toBe(401);
+
+    const robbed = await register(api.port);
+    const bystander = await register(api.port);
+    // The token used from another device: the family dies, and so does its access token.
+    expect((await refresh(robbed.refreshToken, randomUUID())).body.error.code).toBe(
+      'REFRESH_REUSED',
+    );
+    expect((await me(robbed.accessToken)).status).toBe(401);
+    // A stranger cannot end somebody's session by naming their device.
+    await client({ port: api.port }).post('/auth/logout', {
+      body: { refreshToken: leaving.refreshToken, deviceId: bystander.deviceId },
+    });
+    expect((await me(bystander.accessToken)).status).toBe(200);
+  });
+
+  it('will not let another account take over a device id that is in use', async () => {
+    const owner = await register(api.port);
+    const attacker = await register(api.port);
+    const takeover = { email: attacker.email, password: attacker.password, platform: 'android' };
+    const login = (deviceId: string) =>
+      client({ port: api.port }).post('/auth/login', { body: { ...takeover, deviceId } });
+    expect((await login(owner.deviceId)).body.error.code).toBe('DEVICE_IN_USE');
+    const registered = await client({ port: api.port }).post('/auth/register', {
+      body: {
+        email: `x-${randomUUID()}@test.dev`,
+        password: 'long-enough-password',
+        displayName: 'X',
+        deviceId: owner.deviceId,
+        platform: 'ios',
+      },
+    });
+    expect(registered.body.error.code).toBe('DEVICE_IN_USE');
+    // The owner's session is untouched.
+    expect((await me(owner.accessToken)).status).toBe(200);
+    expect((await refresh(owner.refreshToken, owner.deviceId)).status).toBe(200);
+    // The owner signs in again on their own device; after their logout the id is free.
+    const again = await client({ port: api.port }).post('/auth/login', {
+      body: {
+        email: owner.email,
+        password: owner.password,
+        deviceId: owner.deviceId,
+        platform: 'android',
+      },
+    });
+    expect(again.status).toBe(200);
+    await client({ port: api.port }).post('/auth/logout', {
+      body: { refreshToken: again.body.tokens.refreshToken, deviceId: owner.deviceId },
+    });
+    expect((await login(owner.deviceId)).status).toBe(200);
+  });
+
   it('answers unknown email and wrong password identically', async () => {
     const user = await register(api.port);
     const attempt = (email: string) =>

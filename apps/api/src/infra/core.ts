@@ -9,6 +9,8 @@ import type { Env } from '../config/env';
 import { createLogger, type Logger } from '../common/logger';
 import { createLimiter, type Limiter } from '../common/rate-limit/limiter';
 import { createPolicies, type Policy, type PolicyName } from '../common/rate-limit/policies';
+import { createRevocations, type Revocations } from '../common/revocations';
+import { knownDevice } from '../modules/auth/repo/sessions';
 import { createAccessTokens, type AccessTokens } from '../modules/auth/domain/access-token';
 import { createRealtime, type Realtime } from '../modules/realtime/realtime';
 import { createJobs, type Jobs } from './jobs';
@@ -22,6 +24,7 @@ export type Core = {
   readonly now: () => Date;
   readonly logger: Logger;
   readonly limiter: Limiter;
+  readonly revocations: Revocations;
   readonly policies: Record<PolicyName, Policy>;
   readonly accessTokens: AccessTokens;
   readonly realtime: Realtime;
@@ -48,7 +51,14 @@ export const createCore = (env: Env, overrides: CoreOverrides = {}): Core => {
   // Fail fast while disconnected instead of queueing commands behind a dead Redis.
   const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1, enableOfflineQueue: false });
   redis.on('error', (error) => logger.warn({ reason: error.message }, 'redis error'));
+  const revocations = createRevocations({
+    redis,
+    prefix: env.RL_KEY_PREFIX,
+    ttlSec: env.JWT_ACCESS_TTL_SEC,
+    now,
+  });
   const accessTokens = createAccessTokens({
+    revokedAt: revocations.revokedAt,
     secret: env.JWT_ACCESS_SECRET,
     ttlSec: env.JWT_ACCESS_TTL_SEC,
     now,
@@ -62,8 +72,9 @@ export const createCore = (env: Env, overrides: CoreOverrides = {}): Core => {
     now,
     logger,
     limiter: createLimiter({ redis, prefix: env.RL_KEY_PREFIX, now: () => now().getTime() }),
-    policies: createPolicies(env),
+    policies: createPolicies(env, knownDevice(db)),
     accessTokens,
+    revocations,
     realtime,
     rates: httpRate(env.RATES_URL),
     jobs,

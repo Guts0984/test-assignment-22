@@ -67,6 +67,22 @@ describe('login limiter', () => {
     expect(replies.filter((r) => r.status === 429)).toHaveLength(15);
   });
 
+  it('never locks the owner out of a device they have signed in on', async () => {
+    const owner = await register(a.port, 'Owner');
+    const signIn = (ip: string, deviceId: string) =>
+      client({ port: a.port, ip }).post('/auth/login', {
+        body: { email: owner.email, password: owner.password, deviceId, platform: 'android' },
+      });
+    // Sprayed from many addresses until the account-wide limit is long gone.
+    await burst(20, (i) => login(a.port, `127.0.2.${i + 1}`, owner.email));
+    expect((await signIn('127.0.3.1', owner.deviceId)).status).toBe(200);
+    // A device the account has never seen waits with the attacker.
+    expect((await signIn('127.0.3.2', randomUUID())).status).toBe(429);
+    // The known device is still limited per address, so a stolen device id buys little.
+    await burst(10, () => login(a.port, '127.0.3.3', owner.email));
+    expect((await signIn('127.0.3.3', owner.deviceId)).status).toBe(429);
+  });
+
   it('does not limit authenticated traffic by IP', async () => {
     const user = await register(a.port);
     const replies = await burst(50, () => user.http.get('/me'));

@@ -11,6 +11,7 @@ import {
   createUserStore,
   type BackgroundUpload,
   type Files,
+  type PushRegistration,
   type Services,
 } from '@/shared/model/services';
 import { readStoredUser, wipeLocal } from '@/features/session';
@@ -21,6 +22,7 @@ export type Platform = {
   readonly secrets: SecretStore;
   readonly uploads: BackgroundUpload;
   readonly files: Files;
+  readonly push: PushRegistration;
   readonly now: () => Date;
   readonly newId: () => string;
   readonly platform: 'ios' | 'android';
@@ -66,6 +68,7 @@ export const createServices = async (deps: Platform): Promise<Services> => {
     user,
     uploads: deps.uploads,
     files: deps.files,
+    push: deps.push,
     now: deps.now,
     newId: deps.newId,
     platform: deps.platform,

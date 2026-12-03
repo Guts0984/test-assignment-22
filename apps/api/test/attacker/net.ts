@@ -1,8 +1,9 @@
 // Toxiproxy between a client and the api: lost responses, resets, latency, offline.
-const API = `http://127.0.0.1:${process.env.TOXIPROXY_API_PORT ?? '8474'}`;
+// Read on use: the root .env is loaded after this module is imported.
+const api = (): string => `http://127.0.0.1:${process.env.TOXIPROXY_API_PORT ?? '8474'}`;
 
 const call = async (method: string, path: string, body?: unknown): Promise<Response> =>
-  fetch(`${API}${path}`, {
+  fetch(`${api()}${path}`, {
     method,
     headers: { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -22,7 +23,8 @@ export const createProxy = async (upstreamPort: number, listenPort: number) => {
     await call('POST', `/proxies/${name}/toxics`, { name: type, type, stream, attributes });
   };
   return {
-    port: listenPort,
+    // The host port compose maps to this listener (TOXIPROXY_TEST_PORT_FIRST onwards).
+    port: listenPort - 18_081 + Number(process.env.TOXIPROXY_TEST_PORT_FIRST ?? '18081'),
     /** The request reaches the server and commits; the answer never arrives. */
     dropResponses: () => toxic('limit_data', 'downstream', { bytes: 1 }),
     resetPeer: () => toxic('reset_peer', 'downstream', { timeout: 0 }),

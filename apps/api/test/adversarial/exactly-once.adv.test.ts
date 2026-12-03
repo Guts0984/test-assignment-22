@@ -202,4 +202,28 @@ describe('catching up', () => {
     expect(counts[0]).toBeGreaterThan(5);
     expect(new Set(counts).size).toBe(1);
   });
+
+  it('runs the same statements however many rate dates a batch needs', async () => {
+    const counts: number[] = [];
+    let day = 0;
+    for (const size of [2, 40]) {
+      const groupId = await group();
+      const reply = await push(
+        Array.from({ length: size }, () => {
+          // Fresh dates each time, so nothing is cached yet.
+          const date = new Date(Date.UTC(2026, 0, 1 + day++)).toISOString().slice(0, 10);
+          return createMutation(groupId, {
+            ...data(100),
+            date,
+            money: { amountMinor: 100, currency: 'USD' },
+          });
+        }),
+      );
+      expect(reply.body.results).toHaveLength(size);
+      counts.push(Number(reply.headers['x-query-count']));
+      expect(await a.core.db.expense.count({ where: { groupId, rateStatus: 'fixed' } })).toBe(size);
+      await assertMoney(a.core.db, groupId);
+    }
+    expect(new Set(counts).size).toBe(1);
+  });
 });

@@ -17,6 +17,8 @@ import { assertMoney } from '../attacker/money';
 import { startApi, type TestApi } from '../attacker/server';
 
 const DATE = '2026-03-10';
+// A second date, so one test's cached rate cannot answer for another.
+const OTHER_DATE = '2026-03-11';
 let rates: Server;
 let ratesUrl = '';
 let api: TestApi;
@@ -27,7 +29,14 @@ const admin = (body: unknown) =>
   fetch(`${ratesUrl}/admin`, { method: 'POST', body: JSON.stringify(body) });
 
 beforeAll(async () => {
-  const table = { quote: 'UAH', scale: 1_000_000_000, days: { [DATE]: { USD: 40_000_000_000 } } };
+  const table = {
+    quote: 'UAH',
+    scale: 1_000_000_000,
+    days: {
+      [DATE]: { USD: 40_000_000_000 },
+      [OTHER_DATE]: { USD: 41_000_000_000 },
+    },
+  };
   rates = createRatesServer({ table, adminEnabled: true });
   await new Promise<void>((resolve) => rates.listen(0, '127.0.0.1', resolve));
   ratesUrl = `http://127.0.0.1:${(rates.address() as AddressInfo).port}`;
@@ -233,13 +242,36 @@ describe('exchange rates', () => {
     date: DATE,
     money: { amountMinor: 1_000, currency: 'USD' as const },
   });
-  const push = (groupId: string, data: ReturnType<typeof usd>) => {
-    const mutation = createMutation(groupId, data);
+  const push = (groupId: string, data: ReturnType<typeof usd>, expenseId?: string) => {
+    const base = createMutation(groupId, data);
+    const mutation = { ...base, expenseId: expenseId ?? base.expenseId };
     return anya.http
       .post('/sync/push', { body: { deviceId: anya.deviceId, mutations: [mutation] } })
       .then(() => mutation.expenseId);
   };
   const row = (id: string) => api.core.db.expense.findUniqueOrThrow({ where: { id } });
+
+  it('lets rows that can never be fixed starve nobody', async () => {
+    const { groupId, a, b } = await setup();
+    await admin({ down: true });
+    // No table will ever cover these dates, and they sort ahead of the victim.
+    const poison = [];
+    for (const year of [2000, 2001, 2002]) {
+      poison.push(await push(groupId, { ...usd(), date: `${year}-01-01` }));
+    }
+    // The victim's id sorts after every other, which is the worst place to be.
+    const last = 'ffffffff-ffff-4fff-bfff-ffffffffffff';
+    const victim = await push(groupId, { ...usd(), date: OTHER_DATE }, last);
+    await admin({ down: false });
+    // Smaller pages than there is poison: two passes must still reach the victim.
+    const pass = () => fixPendingRates(api.core.db, api.core.rates, api.core.now, [groupId], 3);
+    await pass();
+    await pass();
+    expect((await row(victim)).rateStatus).toBe('fixed');
+    expect((await row(poison[0] ?? '')).rateStatus).toBe('pending');
+    await assertMoney(api.core.db, groupId);
+    done(a, b);
+  });
 
   it('stays pending through an outage, then fixes the rate of the expense date once', async () => {
     const { groupId, a, b } = await setup();

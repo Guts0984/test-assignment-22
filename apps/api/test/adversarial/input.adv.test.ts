@@ -133,6 +133,37 @@ describe('malformed input', () => {
     expect(await api.core.db.expense.count({ where: { groupId } })).toBe(0);
   });
 
+  const pushExpense = (overrides: Record<string, unknown>) => {
+    const mutation = createMutation(groupId, expenseData(user.userId, [user.userId], 100));
+    return user.http.post('/sync/push', {
+      body: {
+        deviceId: user.deviceId,
+        mutations: [{ ...mutation, data: { ...mutation.data, ...overrides } }],
+      },
+    });
+  };
+
+  it.each(['0000-01-01', '9999-12-31', '1999-12-31', '2100-01-01', '2026-02-30'])(
+    'refuses the expense date %s',
+    async (date) => {
+      const before = await api.core.db.expense.count({ where: { groupId } });
+      const [result] = (await pushExpense({ date })).body.results;
+      expect(result).toMatchObject({ status: 'rejected', code: 'VALIDATION_FAILED' });
+      // The phone is told which field failed.
+      expect(result.details.map((d: { path: string }) => d.path)).toContain('data.date');
+      expect(await api.core.db.expense.count({ where: { groupId } })).toBe(before);
+    },
+  );
+
+  it('keeps line breaks in a note and refuses other control characters', async () => {
+    const accepted = await pushExpense({ note: 'line one\r\nline two\nthree' });
+    expect(accepted.body.results[0]).toMatchObject({ status: 'applied' });
+    const stored = await api.core.db.expense.findFirst({ where: { groupId, note: { not: '' } } });
+    expect(stored?.note).toBe('line one\nline two\nthree');
+    const refused = await pushExpense({ note: 'bell\u0007' });
+    expect(refused.body.results[0]).toMatchObject({ code: 'VALIDATION_FAILED' });
+  });
+
   it('stores an SQL string as plain text', async () => {
     const id = randomUUID();
     const name = "x'); DROP TABLE groups; --";

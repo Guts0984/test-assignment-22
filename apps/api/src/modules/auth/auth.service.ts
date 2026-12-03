@@ -29,13 +29,32 @@ export class AuthService {
     });
   }
 
+  /**
+   * A device id another account is signed in on is refused, so knowing someone's id ends
+   * nothing of theirs. The phone then picks a new id. After a logout the id is free again.
+   */
+  private async assertDeviceFree(deviceId: string, userId?: string): Promise<void> {
+    const busy = await this.core.db.refreshToken.findFirst({
+      where: {
+        deviceId,
+        revokedAt: null,
+        rotatedAt: null,
+        expiresAt: { gt: this.core.now() },
+        ...(userId ? { userId: { not: userId } } : {}),
+      },
+      select: { id: true },
+    });
+    if (busy) throw apiError('DEVICE_IN_USE');
+  }
+
   private async session(user: User, device: Device) {
     const { db, env, accessTokens } = this.core;
     const now = this.core.now();
+    let switched = false;
     const refreshToken = await db.$transaction(async (tx) => {
       // A new sign-in takes the installation over: earlier sessions on it end.
       const previous = await tx.device.findUnique({ where: { id: device.deviceId } });
-      const switched = previous !== null && previous.userId !== user.id;
+      switched = previous !== null && previous.userId !== user.id;
       await tx.device.upsert({
         where: { id: device.deviceId },
         create: { id: device.deviceId, userId: user.id, platform: device.platform },
@@ -52,6 +71,7 @@ export class AuthService {
       });
       return startFamily(tx, env, { userId: user.id, deviceId: device.deviceId, now });
     });
+    if (switched) await this.core.revocations.revoke(device.deviceId);
     const accessToken = await accessTokens.sign({ userId: user.id, deviceId: device.deviceId });
     return {
       user: { id: user.id, email: user.email, displayName: user.displayName },
@@ -60,6 +80,7 @@ export class AuthService {
   }
 
   async register(input: z.infer<typeof registerSchema>) {
+    await this.assertDeviceFree(input.deviceId);
     const passwordHash = await this.hashPassword(input.password);
     try {
       const user = await this.core.db.user.create({
@@ -84,6 +105,7 @@ export class AuthService {
     // Verify against a dummy hash for unknown emails, so timing and answer are the same.
     const matches = await verify(user?.passwordHash ?? (await this.dummyHash), input.password);
     if (!user || !matches) throw apiError('INVALID_CREDENTIALS');
+    await this.assertDeviceFree(input.deviceId, user.id);
     return this.session(user, input);
   }
 
@@ -95,7 +117,11 @@ export class AuthService {
       now: this.core.now(),
     });
     if (result.kind === 'invalid') throw apiError('REFRESH_INVALID');
-    if (result.kind === 'reused') throw apiError('REFRESH_REUSED');
+    if (result.kind === 'reused') {
+      await this.core.revocations.revoke(result.deviceId);
+      this.core.realtime.disconnectDevice(result.deviceId);
+      throw apiError('REFRESH_REUSED');
+    }
     const accessToken = await accessTokens.sign({
       userId: result.userId,
       deviceId: input.deviceId,
@@ -108,15 +134,19 @@ export class AuthService {
     const { db, env } = this.core;
     const now = this.core.now();
     const tokenHash = hashSecret(env.REFRESH_TOKEN_PEPPER, input.refreshToken);
-    await db.$transaction(async (tx) => {
+    const ended = await db.$transaction(async (tx) => {
       const stored = await tx.refreshToken.findUnique({ where: { tokenHash } });
-      if (!stored || stored.deviceId !== input.deviceId) return;
+      if (!stored || stored.deviceId !== input.deviceId) return false;
       await revokeFamily(tx, stored.familyId, now);
       await tx.device.updateMany({
         where: { id: stored.deviceId, userId: stored.userId },
         data: { pushToken: null, revokedAt: now },
       });
+      return true;
     });
+    // Only the holder of the session may end it, so a guessed device id changes nothing.
+    if (!ended) return;
+    await this.core.revocations.revoke(input.deviceId);
     this.core.realtime.disconnectDevice(input.deviceId);
   }
 

@@ -63,6 +63,8 @@ describe('expense form', () => {
     [base({ amount: '1e3' }), 'amount'],
     [base({ title: '   ' }), 'title'],
     [base({ date: '10.03.2026' }), 'date'],
+    [base({ date: '0000-01-01' }), 'date'],
+    [base({ date: '2100-01-01' }), 'date'],
     [person(base(), 0, { paid: false }), 'payers'],
     [person(base({ splitMode: 'exact' }), 0, { exact: '1' }), 'split'],
     [

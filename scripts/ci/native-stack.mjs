@@ -89,6 +89,23 @@ http {
     listen ${env.NGINX_HOST_PORT};
     access_log off;
     client_max_body_size 1m;
+
+    # nginx's own refusals use the api's error shape, not an HTML page.
+    error_page 400 = @bad_request;
+    error_page 413 = @too_large;
+    error_page 502 503 504 = @unavailable;
+    location @bad_request {
+        default_type application/json;
+        return 400 '{"error":{"code":"VALIDATION_FAILED","message":"Bad request","requestId":"$request_id"}}';
+    }
+    location @too_large {
+        default_type application/json;
+        return 413 '{"error":{"code":"PAYLOAD_TOO_LARGE","message":"Request body is too large","requestId":"$request_id"}}';
+    }
+    location @unavailable {
+        default_type application/json;
+        return 503 '{"error":{"code":"SERVICE_UNAVAILABLE","message":"Try again","requestId":"$request_id"}}';
+    }
     location /${env.S3_BUCKET} {
       proxy_pass http://127.0.0.1:9000;
       proxy_set_header Host $http_host;

@@ -9,6 +9,7 @@ import {
   type ExpenseData,
 } from '@kitty/shared/schemas/expense';
 import { err, ok, type Result } from '@kitty/shared/result';
+import { dateInRange } from '@kitty/shared/schemas/common';
 
 export type SplitMode = ExpenseData['split']['mode'];
 
@@ -146,7 +147,8 @@ export const toExpenseData = (
     receiptId,
     note: form.note,
   });
-  if (parsed.success) return ok(parsed.data);
+  if (parsed.success && dateInRange(parsed.data.date)) return ok(parsed.data);
+  if (parsed.success) return err({ date: 'Use a date between 2000 and 2099.' });
   const errors: FormErrors = {};
   for (const issue of parsed.error.issues) {
     const [key, message] = FIELD_TEXT[String(issue.path[0])] ?? ['title', 'Check the form.'];

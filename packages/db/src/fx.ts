@@ -13,30 +13,59 @@ type Rate = { rateE9: string; date: string };
 const keyOf = (row: Pending): string =>
   `${row.currency.trim()}|${row.base_currency.trim()}|${row.expense_date}`;
 
-/** Cached answer first, so every device and retry sees the same rate for a date. */
-const rateFor = async (db: Db, lookup: RateLookup, row: Pending): Promise<Rate | undefined> => {
-  const [from, to, date] = [row.currency.trim(), row.base_currency.trim(), row.expense_date];
-  const where = {
-    fromCurrency_toCurrency_rateDate: { fromCurrency: from, toCurrency: to, rateDate: date },
-  };
-  const cached = await db.rate.findUnique({ where });
-  if (cached) return { rateE9: String(cached.rateE9), date: cached.sourceDate };
-  const found = await lookup(from, to, date).catch(() => undefined);
-  if (!found) return undefined;
+type Key = { readonly from: string; readonly to: string; readonly date: string };
+const LOOKUPS_AT_ONCE = 8;
+
+const parseKey = (key: string): Key => {
+  const [from = '', to = '', date = ''] = key.split('|');
+  return { from, to, date };
+};
+
+const cached = async (db: Db, keys: readonly string[]): Promise<Map<string, Rate>> => {
+  const rows = await db.$queryRaw<{ key: string; rate_e9: bigint; source_date: string }[]>`
+    SELECT k.key, c.rate_e9, c.source_date FROM rates_cache c
+      JOIN jsonb_to_recordset(${JSON.stringify(keys.map((key) => ({ key, ...parseKey(key) })))}::jsonb)
+        AS k(key text, "from" text, "to" text, "date" text)
+        ON c.from_currency = k."from" AND c.to_currency = k."to" AND c.rate_date = k."date"`;
+  return new Map(rows.map((r) => [r.key, { rateE9: String(r.rate_e9), date: r.source_date }]));
+};
+
+/**
+ * Cached answers first, so every device and retry sees the same rate for a date. Three SQL
+ * statements for any number of dates; only the calls to the rates service grow with them.
+ */
+const ratesFor = async (db: Db, lookup: RateLookup, keys: readonly string[]) => {
+  if (keys.length === 0) return new Map<string, Rate>();
+  const known = await cached(db, keys);
+  const missing = keys.filter((key) => !known.has(key));
+  const found: (Key & { rateE9: string; source: string })[] = [];
+  for (let i = 0; i < missing.length; i += LOOKUPS_AT_ONCE) {
+    await Promise.all(
+      missing.slice(i, i + LOOKUPS_AT_ONCE).map(async (key) => {
+        const { from, to, date } = parseKey(key);
+        const rate = await lookup(from, to, date).catch(() => undefined);
+        if (rate) found.push({ from, to, date, rateE9: rate.rateE9, source: rate.date });
+      }),
+    );
+  }
+  if (found.length === 0) return known;
   // First writer wins; read back what is stored.
   await db.$executeRaw`
     INSERT INTO rates_cache (from_currency, to_currency, rate_date, rate_e9, source_date)
-    VALUES (${from}, ${to}, ${date}, ${BigInt(found.rateE9)}, ${found.date})
-    ON CONFLICT DO NOTHING`;
-  const stored = await db.rate.findUnique({ where });
-  return stored ? { rateE9: String(stored.rateE9), date: stored.sourceDate } : undefined;
+    SELECT r."from", r."to", r."date", r."rateE9", r."source"
+      FROM jsonb_to_recordset(${JSON.stringify(found)}::jsonb)
+        AS r("from" text, "to" text, "date" text, "rateE9" bigint, "source" text)
+     ON CONFLICT DO NOTHING`;
+  return new Map([...known, ...(await cached(db, missing))]);
 };
 
-const selectPending = (db: Db, groupIds: readonly string[] | null) => db.$queryRaw<Pending[]>`
-  SELECT e.*, g.base_currency FROM expenses e JOIN groups g ON g.id = e.group_id
-   WHERE e.rate_status = 'pending' AND e.deleted_at IS NULL
-     AND (${groupIds === null} OR e.group_id = ANY(${[...(groupIds ?? [])]}::uuid[]))
-   ORDER BY e.group_id, e.id LIMIT 2000`;
+// Rows that could not be fixed move to the back, so they never starve anyone else's.
+const selectPending = (db: Db, groupIds: readonly string[] | null, limit: number) =>
+  db.$queryRaw<Pending[]>`
+    SELECT e.*, g.base_currency FROM expenses e JOIN groups g ON g.id = e.group_id
+     WHERE e.rate_status = 'pending' AND e.deleted_at IS NULL
+       AND (${groupIds === null} OR e.group_id = ANY(${[...(groupIds ?? [])]}::uuid[]))
+     ORDER BY e.rate_tried_at ASC NULLS FIRST, e.id LIMIT ${limit}`;
 
 /** Returns the groups that changed, with their new versions. Safe to run concurrently. */
 export const fixPendingRates = async (
@@ -44,13 +73,14 @@ export const fixPendingRates = async (
   lookup: RateLookup,
   now: () => Date,
   groupIds: readonly string[] | null = null,
+  limit = 2000,
 ): Promise<Map<string, number>> => {
-  const pending = await selectPending(db, groupIds);
-  const rates = new Map<string, Rate>();
-  for (const row of pending) {
-    if (rates.has(keyOf(row))) continue;
-    const rate = await rateFor(db, lookup, row);
-    if (rate) rates.set(keyOf(row), rate);
+  const pending = await selectPending(db, groupIds, limit);
+  const rates = await ratesFor(db, lookup, [...new Set(pending.map(keyOf))]);
+  const unresolved = pending.filter((row) => !rates.has(keyOf(row))).map((row) => row.id);
+  if (unresolved.length > 0) {
+    await db.$executeRaw`
+      UPDATE expenses SET rate_tried_at = ${now()} WHERE id = ANY(${unresolved}::uuid[])`;
   }
   const versions = new Map<string, number>();
   const ready = pending.filter((row) => rates.has(keyOf(row)));

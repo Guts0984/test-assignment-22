@@ -394,10 +394,7 @@ export type ExpenseDtoOutputData = {
      * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
      */
   receiptId: string | null;
-  /**
-     * @minLength 0
-     * @maxLength 500
-     */
+  /** @maxLength 500 */
   note: string;
 };
 
@@ -528,6 +525,7 @@ export const PushResponseDtoOutputResultsItemCode = {
   EXPENSE_DELETED: 'EXPENSE_DELETED',
   SETTLEMENT_NOT_FOUND: 'SETTLEMENT_NOT_FOUND',
   ID_CONFLICT: 'ID_CONFLICT',
+  DEVICE_IN_USE: 'DEVICE_IN_USE',
   VERSION_INVALID: 'VERSION_INVALID',
   IDEMPOTENCY_KEY_REUSED: 'IDEMPOTENCY_KEY_REUSED',
   RECEIPT_NOT_FOUND: 'RECEIPT_NOT_FOUND',
@@ -538,6 +536,11 @@ export const PushResponseDtoOutputResultsItemCode = {
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
   INTERNAL: 'INTERNAL',
 } as const;
+
+export type PushResponseDtoOutputResultsItemDetailsItem = {
+  path: string;
+  issue: string;
+};
 
 export type PushResponseDtoOutputResultsItemConflictsItemField = typeof PushResponseDtoOutputResultsItemConflictsItemField[keyof typeof PushResponseDtoOutputResultsItemConflictsItemField];
 
@@ -570,6 +573,8 @@ export type PushResponseDtoOutputResultsItem = {
   status: PushResponseDtoOutputResultsItemStatus;
   replayed: boolean;
   code?: PushResponseDtoOutputResultsItemCode;
+  /** @maxItems 5 */
+  details?: PushResponseDtoOutputResultsItemDetailsItem[];
   conflicts?: PushResponseDtoOutputResultsItemConflictsItem[];
 };
 
@@ -720,10 +725,7 @@ export type PushResponseDtoOutputSnapshotExpensesItemData = {
      * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
      */
   receiptId: string | null;
-  /**
-     * @minLength 0
-     * @maxLength 500
-     */
+  /** @maxLength 500 */
   note: string;
 };
 
@@ -1012,10 +1014,7 @@ export type PullResponseDtoOutputExpensesItemData = {
      * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
      */
   receiptId: string | null;
-  /**
-     * @minLength 0
-     * @maxLength 500
-     */
+  /** @maxLength 500 */
   note: string;
 };
 
@@ -1176,6 +1175,7 @@ export const ErrorResponseErrorCode = {
   EXPENSE_DELETED: 'EXPENSE_DELETED',
   SETTLEMENT_NOT_FOUND: 'SETTLEMENT_NOT_FOUND',
   ID_CONFLICT: 'ID_CONFLICT',
+  DEVICE_IN_USE: 'DEVICE_IN_USE',
   VERSION_INVALID: 'VERSION_INVALID',
   IDEMPOTENCY_KEY_REUSED: 'IDEMPOTENCY_KEY_REUSED',
   RECEIPT_NOT_FOUND: 'RECEIPT_NOT_FOUND',

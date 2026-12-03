@@ -27,6 +27,11 @@ export type Files = {
   readonly removeAll: () => Promise<void>;
 };
 
+export type PushRegistration = {
+  /** Removes this app's notifications from the shade. Works without a network. */
+  readonly clearShown: () => Promise<void>;
+};
+
 export type UserStore = {
   readonly get: () => User | undefined;
   readonly set: (user: User | undefined) => void;
@@ -57,6 +62,7 @@ export type Services = {
   readonly user: UserStore;
   readonly uploads: BackgroundUpload;
   readonly files: Files;
+  readonly push: PushRegistration;
   readonly now: () => Date;
   readonly newId: () => string;
   readonly platform: 'ios' | 'android';

@@ -2,23 +2,35 @@
 import { createHash } from 'node:crypto';
 import { Prisma, type Db, type Tx } from '@kitty/db/client';
 import { canonical } from '@kitty/shared/canonical';
-import { mutationSchema, type Mutation, type MutationResult } from '@kitty/shared/sync/protocol';
+import {
+  MAX_RESULT_DETAILS,
+  mutationInputSchema,
+  type Mutation,
+  type MutationResult,
+} from '@kitty/shared/sync/protocol';
 import { processMutation } from '../domain/process';
 import type { Batch, Outcome } from '../domain/state';
 import { insertNewGroups, loadEntities, loadGroupsForUpdate } from './load';
 import { writeBatch } from './write';
 
-type Item = { id: string; hash: string; mutation?: Mutation };
+type Detail = { path: string; issue: string };
+type Item = { id: string; hash: string; mutation?: Mutation; details?: Detail[] };
 type Stored = { mutation_id: string; user_id: string; payload_hash: string; result: Outcome };
 
 export const toItems = (raw: readonly unknown[]): Item[] =>
   raw.map((value) => {
     const id = String((value as { id: string }).id).toLowerCase();
-    const parsed = mutationSchema.safeParse(value);
+    const parsed = mutationInputSchema.safeParse(value);
     return {
       id,
       hash: createHash('sha256').update(canonical(value)).digest('base64url'),
       mutation: parsed.success ? parsed.data : undefined,
+      details: parsed.success
+        ? undefined
+        : parsed.error.issues.slice(0, MAX_RESULT_DETAILS).map((issue) => ({
+            path: issue.path.join('.'),
+            issue: issue.message.slice(0, 100),
+          })),
     };
   });
 
@@ -73,7 +85,13 @@ const run = (
       const earlier = processed.get(item.id);
       if (earlier) return replay(item, who.userId, earlier);
       if (!item.mutation) {
-        return { id: item.id, status: 'rejected', code: 'VALIDATION_FAILED', replayed: false };
+        return {
+          id: item.id,
+          status: 'rejected',
+          code: 'VALIDATION_FAILED',
+          ...(item.details ? { details: item.details } : {}),
+          replayed: false,
+        };
       }
       const outcome = processMutation(batch, item.mutation);
       processed.set(item.id, {

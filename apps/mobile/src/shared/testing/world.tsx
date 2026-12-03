@@ -23,6 +23,7 @@ export const createFakes = () => {
   const requests: Request[] = [];
   const files = new Set<string>();
   const uploads = new Map<string, 'pending' | 'succeeded' | 'failed'>();
+  const push = { cleared: 0 };
   const state: { server: Server } = { server: () => 'offline' };
   let counter = 0;
 
@@ -47,6 +48,7 @@ export const createFakes = () => {
     requests,
     files,
     uploads,
+    push,
     state,
     platform: {
       db: memoryDb(),
@@ -70,6 +72,7 @@ export const createFakes = () => {
           [...files].filter((f) => f.startsWith(groupId)).forEach((f) => files.delete(f)),
         removeAll: async () => files.clear(),
       },
+      push: { clearShown: async () => void (push.cleared += 1) },
       now: () => new Date('2026-03-10T12:00:00Z'),
       newId: () => `00000000-0000-7000-8000-${String(++counter).padStart(12, '0')}`,
       platform: 'android' as const,

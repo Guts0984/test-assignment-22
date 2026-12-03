@@ -1,5 +1,6 @@
 // Refresh token storage. Rotation and family revocation are single conditional statements.
 import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
 import type { Db, Tx } from '@kitty/db/client';
 import type { Env } from '../../../config/env';
 import { decideRefresh, hashSecret, newRefreshToken, nextRefreshToken } from '../domain/refresh';
@@ -29,11 +30,24 @@ export const startFamily = async (
   return token;
 };
 
+export const knownDevice =
+  (db: Db) =>
+  async (email: string, deviceId: unknown): Promise<boolean> => {
+    const id = z.uuid().safeParse(deviceId);
+    if (!id.success) return false;
+    const device = await db.device.findUnique({ where: { id: id.data } });
+    if (!device) return false;
+    const user = await db.user.findUnique({ where: { id: device.userId } });
+    return user?.email === email;
+  };
+
 export const revokeFamily = (tx: Tx, familyId: string, now: Date) =>
   tx.refreshToken.updateMany({ where: { familyId, revokedAt: null }, data: { revokedAt: now } });
 
 export type Rotation =
-  { kind: 'ok'; userId: string; refreshToken: string } | { kind: 'invalid' } | { kind: 'reused' };
+  | { kind: 'ok'; userId: string; refreshToken: string }
+  | { kind: 'invalid' }
+  | { kind: 'reused'; deviceId: string };
 
 export const rotate = (
   db: Db,
@@ -61,7 +75,7 @@ export const rotate = (
     if (decision === 'reuse') {
       // Returned, not thrown, so the revocation commits.
       await revokeFamily(tx, stored.familyId, now);
-      return { kind: 'reused' };
+      return { kind: 'reused', deviceId: stored.deviceId };
     }
     if (decision === 'rotate') {
       await tx.refreshToken.update({ where: { id: stored.id }, data: { rotatedAt: now } });

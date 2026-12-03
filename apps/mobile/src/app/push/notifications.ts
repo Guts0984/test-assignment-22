@@ -24,3 +24,12 @@ export const listenForTaps = (deps: { open: (path: string) => void; signedIn: ()
 export const askPermission = async (): Promise<void> => {
   await Notifications.requestPermissionsAsync();
 };
+
+export const pushRegistration = {
+  // After logout nothing of the old account stays in the notification shade. New arrivals
+  // are hidden by the handler above until the server has dropped the device. The phone
+  // stays registered with the OS, so the next sign-in gets pushes again.
+  clearShown: async (): Promise<void> => {
+    await Notifications.dismissAllNotificationsAsync();
+  },
+};

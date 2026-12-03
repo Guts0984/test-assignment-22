@@ -45,6 +45,21 @@ start with `worker/` (`apps/worker/test/`).
 | Another group's receipt; removed member asks for a link | refused | pass | `worker/receipts` |
 | Upload never attached | swept | pass | `worker/receipts` |
 | Malformed invite and expense links on the phone | safe screen | pass | `apps/mobile/src/app/tests/links.test.ts` |
+| Lock-out: wrong passwords for someone else's email | the owner still signs in on a known device | pass | `ratelimit` |
+| Access token used after logout or refresh reuse | 401 at once | pass | `tokens` |
+| Rate dates that never resolve | newer pending expenses still fixed | pass | `money-sync` |
+| Dates 0000-01-01, 9999-12-31, 2026-02-30; control characters in a note | `VALIDATION_FAILED` | pass | `input` |
+| Oversized body at nginx | JSON `PAYLOAD_TOO_LARGE` | pass | `scripts/smoke.mjs` |
+| Login or register with someone else's active device id | `DEVICE_IN_USE`, owner's session untouched | pass | `tokens` |
+
+### Known and accepted
+
+- Register answers `EMAIL_TAKEN`, so it shows that an email exists. The person must be told why sign-up failed; the endpoint is limited per IP and per email. Login and refresh answers stay identical.
+- `ID_CONFLICT` shows that a client id exists elsewhere. Any create with a taken id must fail, so this cannot be hidden; ids carry 74 random bits and no API exposes another group's ids, so only an id the caller already has can be confirmed.
+- Pushes of one group are combined over a 60 s window (`PUSH_WINDOW_SEC`): the assignment requires five expenses within a minute to arrive as one push, so even a single expense waits for the window.
+- The phone registers a random push token, because the assignment replaces APNs/FCM with the `push` stub.
+- On Docker Desktop every request reaches nginx from one address (192.168.65.1), so per-IP limits act as one bucket locally. On Linux Docker Engine and in production the real address is used; the tests set `X-Forwarded-For` through the trusted hop.
+- A brand-new device of the owner during an active password attack on that email still waits for the window.
 
 Pending: 200 devices from one host without a 429 is measured by `pnpm perf` (block B10); the `adb logcat`
 secret search runs with the Maestro flows.
@@ -63,6 +78,10 @@ secret search runs with the Maestro flows.
 | Refresh token reuse detection | 3 |
 | Push delivery unique constraint | 13 |
 | Rate limiter | 4 |
+| Known-device exemption from the per-email login limit | 1 |
+| Device id takeover guard | 1 |
+| Access token revocation check | 1 |
+| Least recently tried pending rates first | 1 |
 
 The first run showed two protections no test depended on: the integer rule (the existing fractional case
 was already refused because payers did not add up) and the idempotency key constraint (group row locks

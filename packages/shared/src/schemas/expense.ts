@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { compareIds } from '../canonical';
-import { amountSchema, currencySchema, dateSchema, idSchema, textSchema } from './common';
+import {
+  amountSchema,
+  currencySchema,
+  dateSchema,
+  idSchema,
+  multilineTextSchema,
+  textSchema,
+} from './common';
 
 export const CATEGORIES = [
   'food',
@@ -60,7 +67,7 @@ export const expenseFieldSchemas = {
   payers: payersSchema,
   split: splitSchema,
   receiptId: idSchema.nullable(),
-  note: textSchema(500, 0),
+  note: multilineTextSchema(500),
 } as const;
 
 export const EXPENSE_FIELDS = Object.keys(expenseFieldSchemas) as readonly ExpenseField[];

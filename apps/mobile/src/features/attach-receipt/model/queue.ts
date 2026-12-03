@@ -32,6 +32,14 @@ const forget = async (services: Services, upload: Upload): Promise<void> => {
 const setState = (services: Services, id: string, state: string): Promise<void> =>
   services.db.run('UPDATE uploads SET state = ? WHERE id = ?', [state, id]);
 
+const localExpense = async (services: Services, id: string) => {
+  const [row] = await services.db.query(
+    'SELECT data_json FROM expenses WHERE id = ? AND deleted = 0',
+    [id],
+  );
+  return row ? expenseDataSchema.parse(JSON.parse(text(row, 'data_json'))) : undefined;
+};
+
 const begin = async (services: Services, upload: Upload): Promise<void> => {
   const reply = await call(() => receiptsCreate(upload.groupId, { id: upload.id }));
   if (!reply.ok) {
@@ -47,24 +55,38 @@ const begin = async (services: Services, upload: Upload): Promise<void> => {
 const finish = async (services: Services, upload: Upload): Promise<void> => {
   const reply = await call(() => receiptsUploaded(upload.groupId, upload.id));
   if (!reply.ok) return;
-  const [row] = await services.db.query(
-    'SELECT data_json FROM expenses WHERE id = ? AND deleted = 0',
-    [upload.expenseId],
+  const data = await localExpense(services, upload.expenseId);
+  if (!data) return forget(services, upload);
+  await editExpense(
+    { db: services.db, now: services.now, newId: services.newId },
+    upload.expenseId,
+    { ...data, receiptId: upload.id },
   );
-  if (row) {
-    const data = expenseDataSchema.parse(JSON.parse(text(row, 'data_json')));
-    await editExpense(
-      { db: services.db, now: services.now, newId: services.newId },
-      upload.expenseId,
-      { ...data, receiptId: upload.id },
-    );
-  }
-  await forget(services, upload);
+  // The photo stays until the server has accepted the attachment.
+  await setState(services, upload.id, 'attached');
   void services.sync.request();
+};
+
+// The attachment has left the outbox: accepted, or refused because the server had swept
+// the upload before the change arrived. Only the second case needs the photo again.
+const confirm = async (services: Services, upload: Upload): Promise<void> => {
+  const [waiting] = await services.db.query('SELECT 1 FROM outbox WHERE entity_id = ? LIMIT 1', [
+    upload.expenseId,
+  ]);
+  if (waiting) return;
+  const data = await localExpense(services, upload.expenseId);
+  if (!data || data.receiptId === upload.id) return forget(services, upload);
+  const reply = await call(() => receiptsUploaded(upload.groupId, upload.id));
+  if (!reply.ok && reply.error.code === 'RECEIPT_NOT_FOUND') {
+    return setState(services, upload.id, 'queued');
+  }
+  // The server still has the upload (replaced, or rejected by checks): nothing to resend.
+  if (reply.ok) await forget(services, upload);
 };
 
 const step = async (services: Services, upload: Upload): Promise<void> => {
   if (upload.state === 'queued') return begin(services, upload);
+  if (upload.state === 'attached') return confirm(services, upload);
   const status = await services.uploads.status(upload.id);
   if (status === 'succeeded') return finish(services, upload);
   // The signed link expired or the system dropped the job: sign a new one.
