@@ -7,3 +7,8 @@ appId: ${APP_ID}
 - inputText: ${PASSWORD}
 - hideKeyboard
 - tapOn: { id: submit }
+# iOS offers to save the password in a sheet that covers the next screen.
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - tapOn: { text: 'Not Now', optional: true }
