@@ -5,3 +5,4 @@ openapi.json
 **/node_modules/
 *.md
 .claude/
+packages/shared/src/golden/vectors.json

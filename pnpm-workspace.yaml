@@ -6,6 +6,7 @@ packages:
 allowBuilds:
   '@parcel/watcher': false
   '@swc/core': true
+  esbuild: true
 
 minimumReleaseAgeExclude:
   - '@expo/cli@58.1.23'

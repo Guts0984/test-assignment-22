@@ -279,6 +279,11 @@ No technology named by CLAUDE.md is forbidden by the assignment, so no block was
 | A37 | Perf data on the phone | `pnpm perf` generates the 5 000-expense group on the server (≤ 10 s, `COPY`-style batched inserts) and the phone gets it through a real first sync (that is process #5), which then serves #1–#4 and #6–#8. |
 | A38 | Max amount | `MAX_AMOUNT_MINOR = 10^12` (₴10 billion); larger → `AMOUNT_TOO_LARGE`. Amounts are positive integers; `0` and negatives are rejected. |
 | A39 | pnpm + Metro | Expo monorepo support with `node-linker=hoisted` only if Metro resolution breaks (logged if used). |
+| A40 | Refinement of A6 | The settlement id is `UUIDv5(groupId, from, to, amount, number of settlements from→to the phone already knows)`. Using that count instead of the group version means unrelated group changes don't break dedup, and the same debt reappearing later gets a new id. |
+| A41 | Refinement of A8 | Each field stores `{version, deviceId}`. A field conflicts only if **another device** wrote it after the base version, so a device's own chain of offline edits never conflicts with itself. `money`, `payers` and `split` are accepted or conflicted together. Which of two same-field edits is held by the server depends on arrival order; both phones converge, and the person who arrived second chooses. |
+| A42 | Refinement of A15 and §4.4 | Pull is one response without pages (5 000 expenses must arrive in one first sync); `SYNC_PULL_LIMIT` and `membershipVersion` are dropped. A group the phone has a cursor for but is no longer a member of is returned in `revokedGroupIds`. The push response carries a snapshot of the entities it touched. |
+| A43 | Local database | The phone's SQL migrations and the engine's local writes live in `packages/shared/src/sync/local` behind a SQLite port, so the app and the simulated test device run identical code. A visible row = last server state + pending outbox changes on top. |
+| A44 | Group creation | A group can be created offline: it is a `group.create` mutation. |
 
 ---
 
@@ -643,7 +648,7 @@ Every commit: `pnpm verify` green locally (typecheck, lint, openapi:check from B
 3. A background watcher (`gh run watch <id> --exit-status`, run with `run_in_background`) reports the result. I don't wait for it; I start the next block.
 4. Green: `git push origin <sha>:main` (fast-forward only, never force). `main` moves in commit order. A block is merged only after every earlier block is merged.
 5. Red: read the logs (`gh run view --log-failed`), fix on `dev<n>` with a `fix(ci): …` commit (it gets its own CI run), push, watch again, then rebase the in-progress branch onto the fix.
-6. Every commit that reaches `main` has a green CI run. The run ids are recorded in the checklist below.
+6. `main` only advances to a commit whose own CI run is green. Every pushed commit has a CI run; a red one stays in history together with the fix that follows it. Run ids are recorded in the checklist below.
 
 ---
 
@@ -652,8 +657,8 @@ Every commit: `pnpm verify` green locally (typecheck, lint, openapi:check from B
 - [x] Phase 0: machine probed, tools installed (JDK 17, Android SDK, API 35 image, Maestro), AVD boot verified (`-gpu guest`)
 - [x] Phase 0: plan.md written
 - [x] Plan approved (2026-12-03), with the branch/push/CI workflow in §8.1
-- [x] B1 scaffold, compose, stubs, CI (branch dev1)
-- [ ] B2 shared: money, FX, balances, settle-up, merge, protocol, engine core
+- [x] B1 scaffold, compose, stubs, CI (branch dev1; CI run 47102471804 red, fix d50a6d3 green and merged to main)
+- [x] B2 shared: money, FX, balances, settle-up, merge, protocol, engine core (branch dev2)
 - [ ] B3 db schema, constraints, seed
 - [ ] B4 api core: auth, groups, invites, access, errors, OpenAPI client, limiter
 - [ ] B5 sync and realtime
