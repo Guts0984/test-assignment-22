@@ -5,6 +5,9 @@ upstream api {
     # Never take a copy out of rotation for 10s because it was restarting: retry it at once.
     server api:${API_PORT} resolve max_fails=0;
     keepalive 64;
+    # Shorter than the api's idle timeout (apps/api/src/main.ts), so nginx never sends a request
+    # on a connection the api is closing (that reset showed up as a 503 under load).
+    keepalive_timeout 30s;
 }
 
 upstream storage {

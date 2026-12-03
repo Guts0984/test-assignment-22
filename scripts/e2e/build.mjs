@@ -1,7 +1,7 @@
 // Builds the e2e variant: the release config, talking to the server through Toxiproxy, plus
 // the second copy used as the other phone.
 import { execFileSync } from 'node:child_process';
-import { cpSync } from 'node:fs';
+import { cpSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { androidEnv } from '../../infra/emulator/sdk.mjs';
 
@@ -47,11 +47,15 @@ if (platform === 'android') {
         ...['-workspace', 'Kitty.xcworkspace', '-scheme', 'Kitty', '-configuration', 'Release'],
         ...['-sdk', 'iphonesimulator', '-derivedDataPath', 'build/derived', '-quiet'],
         `PRODUCT_BUNDLE_IDENTIFIER=${id}`,
-        `CONFIGURATION_BUILD_DIR=${join(ios, 'build', name)}`,
       ],
       ios,
       env,
     );
+    // Products stay where Xcode puts them: moving them (CONFIGURATION_BUILD_DIR) breaks the
+    // module maps of the pods. Each copy of the app is taken out after its build.
+    const built = join(ios, 'build/derived/Build/Products/Release-iphonesimulator/Kitty.app');
+    rmSync(join(ios, 'build', name), { recursive: true, force: true });
+    cpSync(built, join(ios, 'build', name, 'Kitty.app'), { recursive: true });
   }
   run('xcrun', ['simctl', 'install', 'booted', join(ios, 'build/first/Kitty.app')], root, env);
 } else {
