@@ -1,0 +1,36 @@
+{
+  "name": "kitty",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.6.0",
+  "engines": {
+    "node": ">=24.3"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "build": "pnpm -r --if-present run build",
+    "test": "pnpm -r --if-present run test",
+    "verify": "pnpm build && pnpm typecheck && pnpm lint && pnpm test",
+    "env:init": "node scripts/env-init.mjs",
+    "up": "docker compose up --build -d --wait",
+    "down": "docker compose down",
+    "smoke": "node scripts/smoke.mjs",
+    "android": "pnpm --filter @kitty/mobile android",
+    "ios": "pnpm --filter @kitty/mobile ios"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.4",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-import-resolver-typescript": "^4.4.5",
+    "eslint-plugin-boundaries": "^7.4.5",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

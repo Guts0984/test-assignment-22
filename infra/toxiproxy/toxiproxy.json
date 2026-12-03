@@ -1,0 +1,8 @@
+[
+  {
+    "name": "edge",
+    "listen": "0.0.0.0:18080",
+    "upstream": "nginx:80",
+    "enabled": true
+  }
+]

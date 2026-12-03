@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+apps/mobile/src/shared/api/generated/
+openapi.json
+**/dist/
+**/node_modules/
+*.md
+.claude/
