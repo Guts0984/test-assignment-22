@@ -1,0 +1,36 @@
+# Offline: three expenses, one with a receipt; kill, reopen, reconnect.
+appId: ${APP_ID}
+---
+- addMedia: [lib/receipt.jpg]
+- runFlow: lib/start.yaml
+- runFlow: lib/open-group.yaml
+- runScript: { file: lib/net.js, env: { NET: 'off' } }
+- runFlow: { file: lib/add-expense.yaml, env: { TITLE: Bread, AMOUNT: '30' } }
+- runFlow: { file: lib/add-expense.yaml, env: { TITLE: Cheese, AMOUNT: '60' } }
+- tapOn: { id: add-expense }
+- tapOn: { id: title }
+- inputText: Wine
+- tapOn: { id: amount }
+- inputText: '90'
+- hideKeyboard
+- scrollUntilVisible: { element: { id: pick-receipt } }
+- tapOn: { id: pick-receipt }
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - extendedWaitUntil: { visible: { id: '.*icon_thumbnail.*|.*thumbnail.*' }, timeout: 15000 }
+      - tapOn: { id: '.*icon_thumbnail.*|.*thumbnail.*', index: 0 }
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - extendedWaitUntil: { visible: 'Photos', timeout: 15000 }
+      - tapOn: { point: '17%,30%' }
+- extendedWaitUntil: { visible: 'Receipt photo', timeout: 15000 }
+- scrollUntilVisible: { element: { id: save-expense } }
+- tapOn: { id: save-expense }
+- runFlow: lib/open-group.yaml
+- assertVisible: 'Bread.*'
+- assertVisible: 'Cheese.*'
+- assertVisible: 'Wine.*'
+- runScript: { file: lib/net.js, env: { NET: 'on' } }
+- extendedWaitUntil: { notVisible: 'Not sent yet', timeout: 60000 }

@@ -1,0 +1,12 @@
+# For e2e, perf and acceptance runs only: one host stands in for many people and devices, so
+# the limits are raised until the scenarios cannot trip them. The limiter itself stays on.
+services:
+  api:
+    environment:
+      RL_LOGIN_IP_MAX: '100000'
+      RL_LOGIN_EMAIL_MAX: '100000'
+      RL_REGISTER_IP_MAX: '100000'
+      RL_REFRESH_IP_MAX: '100000'
+      RL_INVITE_IP_MAX: '100000'
+      RL_SYNC_DEVICE_MAX: '100000'
+      RL_UPLOAD_USER_MAX: '100000'

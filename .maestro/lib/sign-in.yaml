@@ -1,0 +1,9 @@
+appId: ${APP_ID}
+---
+- extendedWaitUntil: { visible: { id: email }, timeout: 20000 }
+- tapOn: { id: email }
+- inputText: ${EMAIL}
+- tapOn: { id: password }
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: { id: submit }

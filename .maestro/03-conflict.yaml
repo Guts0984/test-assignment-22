@@ -1,0 +1,23 @@
+# Both phones are signed in, then both edit one amount without a network.
+appId: ${APP_ID}
+---
+- runFlow: lib/start.yaml
+- runFlow: lib/open-group.yaml
+- runFlow:
+    {
+      file: lib/start.yaml,
+      env: { APP_ID: '${APP_ID_B}', EMAIL: '${EMAIL_B}', PASSWORD: '${PASSWORD_B}' },
+    }
+- runScript: { file: lib/net.js, env: { NET: 'off' } }
+- runFlow: lib/open-group.yaml
+- runFlow: { file: lib/edit-amount.yaml, env: { AMOUNT: '111' } }
+- runFlow: { file: lib/open-group.yaml, env: { APP_ID: '${APP_ID_B}' } }
+- runFlow: { file: lib/edit-amount.yaml, env: { APP_ID: '${APP_ID_B}', AMOUNT: '222' } }
+- runScript: { file: lib/net.js, env: { NET: 'on' } }
+# Phone A syncs first, so phone B is the one that is asked.
+- runFlow: lib/open-group.yaml
+- extendedWaitUntil: { notVisible: 'Not sent yet', timeout: 60000 }
+- runFlow: lib/conflict-resolve.yaml
+- runFlow: lib/open-group.yaml
+- extendedWaitUntil: { visible: '.*₴222.00.*', timeout: 30000 }
+- takeScreenshot: conflict-phone-a

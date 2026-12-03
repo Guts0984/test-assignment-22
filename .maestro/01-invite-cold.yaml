@@ -1,0 +1,12 @@
+# Invite link opens a closed app, the person signs in, and lands in the group.
+appId: ${APP_ID}
+---
+- launchApp: { clearState: true, permissions: { all: allow } }
+- stopApp
+- openLink: kitty://invite/${INVITE_CODE}
+- tapOn: { text: 'Open', optional: true }
+- runFlow: lib/sign-in.yaml
+- extendedWaitUntil: { visible: { id: accept-invite }, timeout: 20000 }
+- tapOn: { id: accept-invite }
+- extendedWaitUntil: { visible: { id: add-expense }, timeout: 20000 }
+- assertVisible: 'Trip ${RUN}'

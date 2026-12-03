@@ -1,0 +1,59 @@
+// Builds the e2e variant: the release config, talking to the server through Toxiproxy, plus
+// the second copy used as the other phone.
+import { execFileSync } from 'node:child_process';
+import { cpSync } from 'node:fs';
+import { join } from 'node:path';
+import { androidEnv } from '../../infra/emulator/sdk.mjs';
+
+const root = join(import.meta.dirname, '../..');
+process.loadEnvFile(join(root, '.env'));
+const [platform] = process.argv.slice(2);
+const app = join(root, 'apps/mobile');
+const port = process.env.TOXIPROXY_HOST_PORT ?? '18080';
+const host = platform === 'android' ? '10.0.2.2' : 'localhost';
+const e2e = {
+  NODE_ENV: 'production',
+  EXPO_PUBLIC_API_URL: `http://${host}:${port}`,
+  EXPO_PUBLIC_WS_URL: `ws://${host}:${port}`,
+  EXPO_PUBLIC_APP_ENV: 'e2e',
+};
+const run = (command, args, cwd, env) =>
+  execFileSync(command, args, { cwd, env, stdio: 'inherit' });
+
+if (platform === 'android') {
+  const env = { ...androidEnv(), ...e2e };
+  const abi = process.env.ANDROID_ABI ?? 'x86_64';
+  const android = join(app, 'android');
+  run('npx', ['expo', 'prebuild', '--platform', 'android', '--no-install'], app, env);
+  const assemble = [':app:assembleRelease', `-PreactNativeArchitectures=${abi}`];
+  const apks = join(android, 'app/build/outputs/apk');
+  run('./gradlew', [...assemble, '-PappIdSuffix=.b'], android, env);
+  cpSync(join(apks, 'release/app-release.apk'), join(apks, 'second.apk'));
+  run('./gradlew', assemble, android, env);
+  if (!process.env.E2E_SKIP_INSTALL) {
+    run('adb', ['install', '-r', join(apks, 'release/app-release.apk')], root, env);
+  }
+} else if (platform === 'ios') {
+  const env = { ...process.env, ...e2e };
+  run('npx', ['expo', 'prebuild', '--platform', 'ios'], app, env);
+  const ios = join(app, 'ios');
+  for (const [name, id] of [
+    ['second', 'dev.kitty.app.b'],
+    ['first', 'dev.kitty.app'],
+  ]) {
+    run(
+      'xcodebuild',
+      [
+        ...['-workspace', 'Kitty.xcworkspace', '-scheme', 'Kitty', '-configuration', 'Release'],
+        ...['-sdk', 'iphonesimulator', '-derivedDataPath', 'build/derived', '-quiet'],
+        `PRODUCT_BUNDLE_IDENTIFIER=${id}`,
+        `CONFIGURATION_BUILD_DIR=${join(ios, 'build', name)}`,
+      ],
+      ios,
+      env,
+    );
+  }
+  run('xcrun', ['simctl', 'install', 'booted', join(ios, 'build/first/Kitty.app')], root, env);
+} else {
+  throw new Error('usage: node scripts/e2e/build.mjs <android|ios>');
+}

@@ -1,0 +1,9 @@
+# Tapping a push with the app killed opens that expense; the runner sends the same link.
+appId: ${APP_ID}
+---
+- runFlow: lib/start.yaml
+- stopApp
+- openLink: ${EXPENSE_LINK}
+- tapOn: { text: 'Open', optional: true }
+- extendedWaitUntil: { visible: { id: expense-amount }, timeout: 20000 }
+- assertVisible: '₴42.00'

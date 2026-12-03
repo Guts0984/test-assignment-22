@@ -1,0 +1,11 @@
+appId: ${APP_ID}
+---
+- tapOn: { id: add-expense }
+- tapOn: { id: title }
+- inputText: ${TITLE}
+- tapOn: { id: amount }
+- inputText: ${AMOUNT}
+- hideKeyboard
+- scrollUntilVisible: { element: { id: save-expense } }
+- tapOn: { id: save-expense }
+- extendedWaitUntil: { visible: { id: add-expense }, timeout: 15000 }

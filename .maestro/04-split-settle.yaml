@@ -1,0 +1,22 @@
+# 100 hryvnias between three: balances, who pays whom, settle up, everything zero.
+# The spare kopeck goes by member id, which is random per run, hence the two accepted values.
+appId: ${APP_ID}
+---
+- runFlow: lib/start.yaml
+- runFlow: lib/open-group.yaml
+- runFlow: { file: lib/add-expense.yaml, env: { TITLE: Pizza, AMOUNT: '100' } }
+- extendedWaitUntil: { visible: 'You are owed ₴66.6[67]', timeout: 15000 }
+- tapOn: { id: tab-balances }
+- assertVisible: '.* → .*: ₴33.3[34]'
+- takeScreenshot: balances
+- repeat:
+    times: 2
+    commands:
+      - scrollUntilVisible: { element: { id: settle-up } }
+      - tapOn: { id: settle-up }
+      - scrollUntilVisible: { element: { id: confirm-settle } }
+      - tapOn: { id: confirm-settle }
+      - extendedWaitUntil: { notVisible: { id: confirm-settle }, timeout: 15000 }
+- scrollUntilVisible: { element: 'Everyone is settled up.' }
+- assertNotVisible: { id: transfer }
+- takeScreenshot: settled

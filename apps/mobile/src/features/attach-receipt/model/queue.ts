@@ -6,6 +6,7 @@ import { expenseDataSchema } from '@kitty/shared/schemas/expense';
 import { text } from '@kitty/shared/sync/local/port';
 import { call } from '@/shared/api/call';
 import { receiptsCreate, receiptsUploaded } from '@/shared/api/generated/client';
+import { logger } from '@/shared/lib/logger';
 import type { Services } from '@/shared/model/services';
 
 const signedSchema = z.object({ url: z.string(), fields: z.record(z.string(), z.string()) });
@@ -83,7 +84,10 @@ export const processUploads = (services: Services): Promise<number> => {
         expenseId: text(r, 'expense_id'),
         path: text(r, 'path'),
         state: text(r, 'state'),
-      }).catch(() => undefined);
+      }).catch((error: unknown) => {
+        // Retried on the next pass; the reason must not vanish.
+        logger.warn('receipt upload step failed', { id: text(r, 'id'), error: String(error) });
+      });
     }
     const [left] = await services.db.query('SELECT count(*) AS n FROM uploads');
     return Number(left?.n ?? 0);

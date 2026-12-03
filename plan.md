@@ -41,13 +41,13 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:
 
 ## 1. Requirements matrix
 
-Block numbers refer to §8. Test paths are planned; they are created in the block that implements the row. Abbreviations: `sh/` = `packages/shared/src`, `api/` = `apps/api`, `wk/` = `apps/worker`, `mob/` = `apps/mobile`, `adv/` = `apps/api/test/adversarial`, `int/` = `apps/api/test/integration`, `.m/` = `.maestro/flows`.
+Block numbers refer to §8. Test paths are planned; they are created in the block that implements the row. Abbreviations: `sh/` = `packages/shared/src`, `api/` = `apps/api`, `wk/` = `apps/worker`, `mob/` = `apps/mobile`, `adv/` = `apps/api/test/adversarial`, `int/` = `apps/api/test/integration`, `.maestro/` = `.maestro/flows`.
 
 ### 1.1 Goals and process (intro of ASSIGNMENT)
 
 | ID | Requirement | Block | Proof |
 | --- | --- | --- | --- |
-| G1 | The app works without a network | B7, B8 | `mob/src/app/boot/boot-offline.test.tsx`; `.m/02-offline-three-expenses.yaml`; perf #1, #2 |
+| G1 | The app works without a network | B7, B8 | `mob/src/app/boot/boot-offline.test.tsx`; `.maestro/02-offline-three-expenses.yaml`; perf #1, #2 |
 | G2 | Money matches to the kopeck on all devices | B2 | `sh/money/*.property.test.ts`, golden vectors checked in `sh/`, `api/`, `mob/` |
 | G3 | Every action is delivered exactly once | B5 | `adv/exactly-once.adv.test.ts` |
 | G4 | Phone speed measured before and after optimization | B10, B11 | `pnpm perf` output committed in `perf/results/*.json`; README journal |
@@ -76,16 +76,16 @@ Block numbers refer to §8. Test paths are planned; they are created in the bloc
 
 | ID | Requirement | Block | Proof |
 | --- | --- | --- | --- |
-| S1 | Register by email, sign in; sign-in persists across launches | B4, B7 | `int/auth.int.test.ts`; `mob/src/features/sign-in/*.test.tsx`; `mob/src/app/boot/session-restore.test.ts`; `.m/01-invite-cold.yaml` (relaunch keeps session) |
+| S1 | Register by email, sign in; sign-in persists across launches | B4, B7 | `int/auth.int.test.ts`; `mob/src/features/sign-in/*.test.tsx`; `mob/src/app/boot/session-restore.test.ts`; `.maestro/01-invite-cold.yaml` (relaunch keeps session) |
 | S2a | Create a group with a base currency | B4, B8 | `int/groups.int.test.ts`; `mob/src/features/create-group/*.test.tsx` |
-| S2b | Invite by link; the link opens the app straight on the invite **even when the app was closed** | B4, B7 | `mob/src/app/deep-links/parse.test.ts`; `.m/01-invite-cold.yaml` |
+| S2b | Invite by link; the link opens the app straight on the invite **even when the app was closed** | B4, B7 | `mob/src/app/deep-links/parse.test.ts`; `.maestro/01-invite-cold.yaml` |
 | S2c | If the app isn't installed, a fallback page opens | B4 | `int/invite-page.int.test.ts` (`GET /i/:code` returns HTML with store/install text and `kitty://invite/<code>` intent link; no code echo for invalid codes) |
-| S3 | Add an expense: amount, currency, payer(s) one or many, split equal / shares / exact / subset, category, date, receipt photo | B2, B5, B8 | `sh/money/split.property.test.ts`; `mob/src/features/add-expense/*.test.tsx` (each mode); `adv/exactly-once.adv.test.ts`; `.m/04-split-settle.yaml` |
+| S3 | Add an expense: amount, currency, payer(s) one or many, split equal / shares / exact / subset, category, date, receipt photo | B2, B5, B8 | `sh/money/split.property.test.ts`; `mob/src/features/add-expense/*.test.tsx` (each mode); `adv/exactly-once.adv.test.ts`; `.maestro/04-split-settle.yaml` |
 | S4 | Edit and delete expenses; group history shows who changed what | B5, B8 | `adv/money-sync.adv.test.ts` (append-only, old/new values); `mob/src/widgets/history/*.test.tsx` |
-| S5 | Balances (I owe / owed to me) and a simplified "who pays whom" list with as few transfers as possible | B2, B8 | `sh/money/settle-up.property.test.ts`; `.m/04-split-settle.yaml` |
-| S6 | Record a settlement ("I paid Anya ₴1,200.00") | B5, B8 | `adv/money-sync.adv.test.ts`; `.m/04-split-settle.yaml` |
-| S7 | Push when an expense involving me is added: "Anya added "Dinner" — your share ₴450.00"; tap opens that expense | B6, B8 | `wk/src/modules/push/domain/text.spec.ts`; `wk/test/push.adv.test.ts`; `.m/05-push-cold.yaml` |
-| S8 | Everything works offline; changes leave on their own when the network returns | B7, B8 | `mob/src/shared/sync/auto-sync.test.ts` (NetInfo up → flush); `.m/02-offline-three-expenses.yaml` |
+| S5 | Balances (I owe / owed to me) and a simplified "who pays whom" list with as few transfers as possible | B2, B8 | `sh/money/settle-up.property.test.ts`; `.maestro/04-split-settle.yaml` |
+| S6 | Record a settlement ("I paid Anya ₴1,200.00") | B5, B8 | `adv/money-sync.adv.test.ts`; `.maestro/04-split-settle.yaml` |
+| S7 | Push when an expense involving me is added: "Anya added "Dinner" — your share ₴450.00"; tap opens that expense | B6, B8 | `wk/src/modules/push/domain/text.spec.ts`; `wk/test/push.adv.test.ts`; `.maestro/05-push-cold.yaml` |
+| S8 | Everything works offline; changes leave on their own when the network returns | B7, B8 | `mob/src/shared/sync/auto-sync.test.ts` (NetInfo up → flush); `.maestro/02-offline-three-expenses.yaml` |
 
 ### 1.4 Rules table
 
@@ -97,28 +97,28 @@ Block numbers refer to §8. Test paths are planned; they are created in the bloc
 | R2a | A foreign-currency expense converts to base at the rate **on the expense date** | B2, B5 | `sh/fx/convert.test.ts`; `adv/money-sync.adv.test.ts` |
 | R2b | The rate is fixed on first calculation and never changes | B5, B6 | `adv/money-sync.adv.test.ts` (repeat sync; stub table changed → unchanged) |
 | R2c | An offline-added expense is marked "rate pending"; balances recompute when the rate arrives | B5, B6, B8 | `mob/src/entities/expense/rate-pending.test.ts`; `adv/money-sync.adv.test.ts` (rates stub down → pending → up → fixed, balances updated, `assertMoney`) |
-| R3a | Create, edit, delete, settlements and balances work offline | B7, B8 | `mob/src/features/*/offline.test.tsx`; `.m/02-offline-three-expenses.yaml` |
-| R3b | The app opens and shows data offline, including after a restart | B7 | `mob/src/app/boot/boot-offline.test.tsx`; `.m/02-…` (kill + relaunch offline); perf #1 |
+| R3a | Create, edit, delete, settlements and balances work offline | B7, B8 | `mob/src/features/*/offline.test.tsx`; `.maestro/02-offline-three-expenses.yaml` |
+| R3b | The app opens and shows data offline, including after a restart | B7 | `mob/src/app/boot/boot-offline.test.tsx`; `.maestro/02-…` (kill + relaunch offline); perf #1 |
 | R4a | Changes are sent in batches | B5, B7 | `sh/sync/engine.test.ts` (batch size); `adv/exactly-once.adv.test.ts` (500 changes ≤ 5 requests) |
 | R4b | A retry after a dropped connection, including when the server saved but the response was lost, creates no duplicates | B5 | `adv/exactly-once.adv.test.ts` (Toxiproxy drops the response after commit, retry ×3) |
-| R4c | Killing the app mid-send loses nothing and doubles nothing | B5, B7 | `adv/exactly-once.adv.test.ts` (`device.kill()` between send and ack); `.m/02-…` |
+| R4c | Killing the app mid-send loses nothing and doubles nothing | B5, B7 | `adv/exactly-once.adv.test.ts` (`device.kill()` between send and ack); `.maestro/02-…` |
 | R5a | Two offline devices edit one expense; different fields merge automatically | B2, B5 | `sh/sync/merge.property.test.ts`; `adv/money-sync.adv.test.ts` |
-| R5b | Same-field edits are never silently lost: the second person sees a screen with both versions and chooses | B5, B8 | `adv/money-sync.adv.test.ts`; `mob/src/widgets/conflict-view/*.test.tsx`; `.m/03-conflict.yaml` |
+| R5b | Same-field edits are never silently lost: the second person sees a screen with both versions and chooses | B5, B8 | `adv/money-sync.adv.test.ts`; `mob/src/widgets/conflict-view/*.test.tsx`; `.maestro/03-conflict.yaml` |
 | R5c | Editing a deleted expense doesn't bring it back; the editor sees it was deleted | B5, B8 | `adv/money-sync.adv.test.ts` (`EXPENSE_DELETED`); `mob/src/features/edit-expense/deleted-notice.test.tsx` |
-| R6 | With network, an expense added on another phone appears without refreshing in **≤ 2 s** | B5, B7 | `adv/realtime.adv.test.ts` (created via copy B, socket on copy A, pull done, measured < 2 s, 20 iterations); Maestro `.m/02-…` second-phone assertion with `timeout: 2000` |
+| R6 | With network, an expense added on another phone appears without refreshing in **≤ 2 s** | B5, B7 | `adv/realtime.adv.test.ts` (created via copy B, socket on copy A, pull done, measured < 2 s, 20 iterations); Maestro `.maestro/02-…` second-phone assertion with `timeout: 2000` |
 | R7a | A removed member loses access immediately: the server refuses | B4, B5 | `adv/access.adv.test.ts` |
 | R7b | On the next sync the group's data is wiped from their phone | B5, B7 | `sh/sync/engine.test.ts` (revocation → purge); `mob/src/shared/db/purge.test.ts`; `adv/access.adv.test.ts` (device sim has 0 rows) |
 | R7c | No pushes for that group reach them | B6 | `wk/test/push.adv.test.ts` (job queued before removal → dropped) |
-| R7d | An expense link shows "no access" | B8 | `mob/src/pages/expense/no-access.test.tsx`; part of `.m/05-push-cold.yaml` negative step |
+| R7d | An expense link shows "no access" | B8 | `mob/src/pages/expense/no-access.test.tsx`; part of `.maestro/05-push-cold.yaml` negative step |
 | R8a | One push per event per participant device, exactly once | B6 | `wk/test/push.adv.test.ts`, `wk/test/jobs.adv.test.ts` (2 workers, retries, kill -9) |
 | R8b | Five expenses within a minute in one group arrive as one push | B6 | `wk/test/push.adv.test.ts` (4, 5, 6 events; window edges with the fake clock) |
 | R8c | After logout, no pushes reach that device | B4, B6 | `adv/tokens.adv.test.ts` (logout → event → stub count 0) |
-| R8d | Tapping opens the right screen, including from a killed app | B7, B8 | `mob/src/app/push/handle-response.test.ts`; `.m/05-push-cold.yaml` |
+| R8d | Tapping opens the right screen, including from a killed app | B7, B8 | `mob/src/app/push/handle-response.test.ts`; `.maestro/05-push-cold.yaml` |
 | R9a | The photo is compressed on the phone to ≤ 400 KB, without EXIF and GPS | B8 | `mob/src/features/attach-receipt/compress.test.ts` (pure loop logic); device check in perf #7 harness (pulls the output file and parses it with `exif-parse` in Node); worker verifies again |
-| R9b | The upload runs in the background and survives backgrounding and app kill | B8 | `mob/modules/background-upload` (native: WorkManager / URLSession background); `.m/02-…` (kill after the receipt is queued → it arrives); `mob/src/features/attach-receipt/queue.test.ts` |
+| R9b | The upload runs in the background and survives backgrounding and app kill | B8 | `mob/modules/background-upload` (native: WorkManager / URLSession background); `.maestro/02-…` (kill after the receipt is queued → it arrives); `mob/src/features/attach-receipt/queue.test.ts` |
 | R9c | Another group's receipt can't be opened by link | B6 | `wk/test/receipts.adv.test.ts` |
 | R10a | Short access token; rotating refresh; reusing an old refresh revokes the whole chain | B4 | `adv/tokens.adv.test.ts` |
-| R10b | Tokens are not in AsyncStorage and never in logs | B4, B7, B9 | lint ban; `adv/logs.adv.test.ts` (grep api/worker/nginx container logs); `scripts/grep-logcat.mjs` in the e2e job |
+| R10b | Tokens are not in AsyncStorage and never in logs | B4, B7, B9 | lint ban; `scripts/log-leaks.mjs` (`pnpm leaks`, grep api/worker/nginx container logs); `scripts/grep-logcat.mjs` in the e2e job |
 
 ### 1.5 Seed
 
@@ -172,12 +172,12 @@ Block numbers refer to §8. Test paths are planned; they are created in the bloc
 
 | ID | Flow | Block | Proof |
 | --- | --- | --- | --- |
-| M1 | Invite link from a closed app → sign-in → group open | B9 | `.m/01-invite-cold.yaml` |
-| M2 | Airplane mode → 3 expenses, one with a receipt → kill app → open → network → on the second phone everything is there, exactly once each | B9 | `.m/02-offline-three-expenses.yaml` + `.m/lib/phone-b-verify.yaml`, orchestrated by `scripts/e2e/two-phones.mjs` (two emulators / two simulators) |
-| M3 | Two phones offline edit the same amount → conflict screen → choose → identical result on both | B9 | `.m/03-conflict.yaml` (orchestrated across two devices) |
-| M4 | ₴100 among 3 → balances and "who pays whom" → "Settle up" → balances all zero | B9 | `.m/04-split-settle.yaml` |
-| M5 | Push → tap from a killed app → the right expense opens (iOS `xcrun simctl push`, Android the same deep link via `adb`) | B9 | `.m/05-push-cold.yaml` + `scripts/e2e/send-push.mjs` (platform switch) |
-| M6 | (CLAUDE.md) 320 pt width, largest font, dark theme screenshots | B9 | `.m/06-a11y-theme.yaml` |
+| M1 | Invite link from a closed app → sign-in → group open | B9 | `.maestro/01-invite-cold.yaml` |
+| M2 | Airplane mode → 3 expenses, one with a receipt → kill app → open → network → on the second phone everything is there, exactly once each | B9 | `.maestro/02-offline-three-expenses.yaml` + `.maestro/lib/phone-b-verify.yaml`, orchestrated by `scripts/e2e/two-phones.mjs` (two emulators / two simulators) |
+| M3 | Two phones offline edit the same amount → conflict screen → choose → identical result on both | B9 | `.maestro/03-conflict.yaml` (orchestrated across two devices) |
+| M4 | ₴100 among 3 → balances and "who pays whom" → "Settle up" → balances all zero | B9 | `.maestro/04-split-settle.yaml` |
+| M5 | Push → tap from a killed app → the right expense opens (iOS `xcrun simctl push`, Android the same deep link via `adb`) | B9 | `.maestro/05-push-cold.yaml` + `scripts/e2e/send-push.mjs` (platform switch) |
+| M6 | (CLAUDE.md) 320 pt width, largest font, dark theme screenshots | B9 | `.maestro/06-a11y-theme.yaml` |
 
 ### 1.10 README sections
 
@@ -201,13 +201,13 @@ Block numbers refer to §8. Test paths are planned; they are created in the bloc
 | A2 | Typecheck, lint, client unchanged, tests, CI | pass on every commit | automated | `pnpm verify` (= typecheck, lint, openapi:check, test, test:int, test:adv, build); `scripts/verify-history.mjs` runs `pnpm verify` on every commit via `git worktree` in B12; `act` for the Linux CI jobs |
 | A3 | `pnpm perf` on the reviewer's machine | all 10 within budget | automated | `pnpm perf` |
 | A4 | Journal vs commit history | straightforward version with numbers; each optimization a separate commit with before/after | scripted | `node scripts/check-journal.mjs` |
-| A5 | Airplane mode → 20 actions → kill app → flaky network | all delivered exactly once | automated (device sim, real engine) + e2e | `pnpm test:adv -- acceptance-a5` (20 mixed actions on a simulated device, kill, Toxiproxy `reset_peer` + `timeout` toxics, server counts = 20 effects) and `.m/02-…` with toxics on |
-| A6 | Two phones edit one expense offline, sync in different orders | same result, nothing lost silently | automated + e2e | `adv/money-sync.adv.test.ts`; `.m/03-conflict.yaml` |
+| A5 | Airplane mode → 20 actions → kill app → flaky network | all delivered exactly once | automated (device sim, real engine) + e2e | `pnpm test:adv -- acceptance-a5` (20 mixed actions on a simulated device, kill, Toxiproxy `reset_peer` + `timeout` toxics, server counts = 20 effects) and `.maestro/02-…` with toxics on |
+| A6 | Two phones edit one expense offline, sync in different orders | same result, nothing lost silently | automated + e2e | `adv/money-sync.adv.test.ts`; `.maestro/03-conflict.yaml` |
 | A7 | Delete on one phone while editing on another | not resurrected, editor warned | automated + Jest | `adv/money-sync.adv.test.ts -t "delete wins"`; `deleted-notice.test.tsx` |
 | A8 | Thousands of random expenses and shares | shares = amount, balances = 0, phone = server | automated | `pnpm --filter @kitty/shared test`; golden in api + mob + Hermes (`perf/golden-hermes.mjs`) |
 | A9 | Foreign-currency expense offline, synced a day later | rate of the expense date | automated | `adv/money-sync.adv.test.ts` |
 | A10 | Remove a member | no access, data wiped from their phone, no pushes | automated | `adv/access.adv.test.ts`, `push.adv.test.ts`, `purge.test.ts` |
-| A11 | Push from a killed app; logout | right screen opens; no pushes after logout | e2e + automated | `.m/05-push-cold.yaml`; `adv/tokens.adv.test.ts -t logout` |
+| A11 | Push from a killed app; logout | right screen opens; no pushes after logout | e2e + automated | `.maestro/05-push-cold.yaml`; `adv/tokens.adv.test.ts -t logout` |
 | A12 | Tokens and logs | tokens only in Keychain/Keystore; no tokens or passwords in logs | automated + scripted | lint (`no-restricted-imports` AsyncStorage), `secure-store` Jest, `adv/logs.adv.test.ts`, `node scripts/grep-logcat.mjs` after e2e (also `run-as dev.kitty.app` dumps of SQLite and shared_prefs are grepped for the token) |
 | A13 | Another group's receipt or expense by id | refused | automated | `adv/access.adv.test.ts`, `wk/test/receipts.adv.test.ts` |
 | A14 | 320 pt width, large system font, dark theme | nothing clipped or overlapping | scripted + manual review | `pnpm e2e:a11y` (`adb shell wm size 960x2080 && wm density 480` = 320 dp; `settings put system font_scale 2.0`; `cmd uimode night yes`; Maestro asserts the full strings are visible and saves screenshots to `docs/a11y/`); Jest snapshot of theme tokens' contrast; iOS in CI: smallest available simulator + `xcrun simctl ui booted content_size accessibility-extra-extra-extra-large` + `appearance dark` (see A30) |
@@ -234,6 +234,7 @@ Block numbers refer to §8. Test paths are planned; they are created in the bloc
 | DV13 | Plan §4.2 and CLAUDE.md put Prisma inside `apps/api` | — | The worker needs the same schema and client, so they live in **`packages/db`** (schema, migrations, client factory, seed). `packages/shared` stays pure. |
 | DV14 | Plan §4.6 had `expense_payers`, `expense_split` and `sync_conflicts` tables | — | Payers and split are `jsonb` columns on the expense (written and read as one document, which keeps sync at a constant number of statements); the normalized money is in `ledger_entries`, guarded by deferred triggers. A conflict is persisted in the stored mutation result and on the phone, so no separate table. Passwords use `@node-rs/argon2` (argon2id, prebuilt, no build scripts). |
 | DV15 | Plan §8: B7 and B8 are two commits | commit plan | Delivered as **one** commit: the app shell wires the receipt, push and expense features directly, so a B7-only tree would have needed throwaway screens. |
+| DV16 | Flows M2 and M3 use "the second phone" | assignment e2e | The second phone is a second install of the same build under the id `dev.kitty.app.b` (its own SQLite, keystore, session and device id) on the same emulator or simulator: two emulators plus Docker do not fit this machine, and macOS runners are slower still. |
 
 No technology named by CLAUDE.md is forbidden by the assignment, so no block was removed.
 
@@ -301,6 +302,9 @@ No technology named by CLAUDE.md is forbidden by the assignment, so no block was
 | A56 | Settling | A suggested transfer can be recorded with a changed amount (partial payment). |
 | A57 | Receipts on the phone | Photos wait in the cache folder per group and are deleted after upload, on removal from the group and on logout. The signed upload link lasts 1 hour (`RECEIPT_UPLOAD_TTL_SEC=3600`) so a deferred background job can still use it; an expired one is signed again. Receipts are viewed online only. |
 | A58 | Local list | The first version re-reads every query after any local write and has no extra index; optimizations come with measurements (B11). |
+| A59 | iOS server stack | GitHub macOS runners have no Docker, so the `ios` job runs the same api, worker and stubs natively with Postgres, Redis, MinIO, nginx and Toxiproxy from Homebrew (`scripts/ci/native-stack.mjs`). Docker is still what every other job and the dev machine use. |
+| A60 | Loose limits | e2e, perf and acceptance start the stack with `infra/compose.loose-limits.yml` (`pnpm stack:loose`). |
+| A61 | e2e network cut | The e2e build reaches the server only through Toxiproxy; flows cut it over its HTTP API on both platforms. |
 
 ---
 

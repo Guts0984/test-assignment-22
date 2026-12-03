@@ -134,6 +134,22 @@ describe('duplicates', () => {
     await assertMoney(a.core.db, groupId);
   });
 
+  it('lets one key win when copies race in two different groups (20 rounds)', async () => {
+    // Different groups take different row locks, so only the key's own constraint can stop this.
+    const groups = [await group(), await group()];
+    for (let round = 0; round < 20; round += 1) {
+      const id = randomUUID();
+      const replies = await burst(2, (index) =>
+        push([{ ...createMutation(groups[index] ?? '', data(300)), id }]),
+      );
+      const statuses = replies.map((r) => r.body.results?.[0]?.status ?? r.status);
+      expect(statuses.sort()).toEqual(['applied', 'rejected']);
+      expect(await a.core.db.processedMutation.count({ where: { mutationId: id } })).toBe(1);
+    }
+    expect((await count(groups[0] ?? '')) + (await count(groups[1] ?? ''))).toBe(20);
+    for (const id of groups) await assertMoney(a.core.db, id);
+  });
+
   it('applies 49 valid items once around 1 invalid one, also on retry', async () => {
     const groupId = await group();
     const batch: unknown[] = Array.from({ length: 49 }, (_, i) =>

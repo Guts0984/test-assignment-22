@@ -34,6 +34,7 @@ const config: ExpoConfig = {
     'expo-dev-client',
     'expo-secure-store',
     'expo-notifications',
+    './plugins/app-id-suffix',
     ['expo-image-picker', { cameraPermission: 'Take a photo of a receipt.' }],
     [
       'expo-build-properties',

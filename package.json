@@ -17,15 +17,22 @@
     "up": "docker compose up --build -d --wait",
     "down": "docker compose --profile e2e down",
     "smoke": "node scripts/smoke.mjs",
+    "leaks": "node scripts/log-leaks.mjs",
+    "mutation-check": "node scripts/mutation-check.mjs",
     "android": "node scripts/mobile.mjs android",
     "ios": "node scripts/mobile.mjs ios",
     "test:int": "pnpm -r --workspace-concurrency=1 --if-present run test:int",
     "services": "docker compose --profile e2e up -d --wait postgres redis minio rates push toxiproxy",
+    "stack:loose": "docker compose -f docker-compose.yml -f infra/compose.loose-limits.yml --profile e2e up --build -d --wait --wait-timeout 300",
     "openapi:gen": "pnpm --filter @kitty/shared build && pnpm --filter @kitty/db build && pnpm --filter @kitty/api build && pnpm --filter @kitty/api openapi && orval --config orval.config.cjs",
     "openapi:check": "pnpm openapi:gen && node scripts/check-clean.mjs apps/api/openapi.json apps/mobile/src/shared/api/generated",
     "test:adv": "pnpm -r --workspace-concurrency=1 --if-present run test:adv",
     "android:release": "node scripts/mobile.mjs android release",
-    "ios:release": "node scripts/mobile.mjs ios release"
+    "ios:release": "node scripts/mobile.mjs ios release",
+    "e2e:build:android": "node scripts/e2e/build.mjs android",
+    "e2e:build:ios": "node scripts/e2e/build.mjs ios",
+    "e2e:android": "node scripts/e2e/run.mjs android",
+    "e2e:ios": "node scripts/e2e/run.mjs ios"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

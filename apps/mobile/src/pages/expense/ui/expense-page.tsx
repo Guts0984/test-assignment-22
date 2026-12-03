@@ -79,7 +79,7 @@ export function ExpensePage({ groupId, expenseId }: { groupId: string; expenseId
       <Card>
         {[...owed].map(([userId, minor]) => (
           <Txt key={userId} testID={`share-${nameOf(userId)}`}>
-            {`${nameOf(userId)} owes ${formatMoney(minor, currency)}`}
+            {`${nameOf(userId)}'s share ${formatMoney(minor, currency)}`}
           </Txt>
         ))}
       </Card>

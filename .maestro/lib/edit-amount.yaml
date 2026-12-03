@@ -1,0 +1,11 @@
+appId: ${APP_ID}
+---
+- tapOn: 'Hotel.*'
+- scrollUntilVisible: { element: { id: edit-expense } }
+- tapOn: { id: edit-expense }
+- tapOn: { id: amount }
+- eraseText: 20
+- inputText: ${AMOUNT}
+- hideKeyboard
+- scrollUntilVisible: { element: { id: save-expense } }
+- tapOn: { id: save-expense }

@@ -1,0 +1,22 @@
+# Run with a 320 dp screen, font scale 2.0 and dark theme (set by the runner).
+appId: ${APP_ID}
+---
+- launchApp: { clearState: true, permissions: { all: allow } }
+- takeScreenshot: a11y-sign-in
+- scrollUntilVisible: { element: { id: submit } }
+- scrollUntilVisible: { element: { id: email }, direction: UP }
+- runFlow: lib/sign-in.yaml
+- extendedWaitUntil: { visible: 'Trip ${RUN}', timeout: 20000 }
+- takeScreenshot: a11y-groups
+- tapOn: 'Trip ${RUN}'
+- extendedWaitUntil: { visible: { id: tab-balances }, timeout: 15000 }
+- takeScreenshot: a11y-group
+- scrollUntilVisible: { element: { id: add-expense } }
+- tapOn: { id: add-expense }
+- takeScreenshot: a11y-form
+- scrollUntilVisible: { element: { id: save-expense } }
+- takeScreenshot: a11y-form-end
+- back
+- scrollUntilVisible: { element: { id: tab-balances }, direction: UP }
+- tapOn: { id: tab-balances }
+- takeScreenshot: a11y-balances

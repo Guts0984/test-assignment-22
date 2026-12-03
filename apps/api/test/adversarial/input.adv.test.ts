@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { errorResponseSchema } from '@kitty/shared/errors/codes';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { client, createGroup, register, type Account, type Reply } from '../attacker/client';
+import { createMutation, expenseData } from '../attacker/device';
 import { startApi, type TestApi } from '../attacker/server';
 
 let api: TestApi;
@@ -105,6 +106,31 @@ describe('malformed input', () => {
     });
     expect(form.status).toBe(415);
     expectCleanError(form, 'form');
+  });
+
+  // Payers and total agree in every case, so only the amount rule itself can refuse them.
+  it.each([100.5, 0, -100, 1e15, '100', null])('refuses an expense of %s', async (amount) => {
+    const mutation = createMutation(groupId, expenseData(user.userId, [user.userId], 100));
+    const reply = await user.http.post('/sync/push', {
+      body: {
+        deviceId: user.deviceId,
+        mutations: [
+          {
+            ...mutation,
+            data: {
+              ...mutation.data,
+              money: { amountMinor: amount, currency: 'UAH' },
+              payers: [{ userId: user.userId, amountMinor: amount }],
+            },
+          },
+        ],
+      },
+    });
+    expect(reply.body.results[0]).toMatchObject({
+      status: 'rejected',
+      code: 'VALIDATION_FAILED',
+    });
+    expect(await api.core.db.expense.count({ where: { groupId } })).toBe(0);
   });
 
   it('stores an SQL string as plain text', async () => {

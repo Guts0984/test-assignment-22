@@ -1,0 +1,13 @@
+# The second phone has each of the three expenses, once, and the receipt.
+appId: ${APP_ID}
+---
+- runFlow: start.yaml
+- runFlow: open-group.yaml
+- assertVisible: 'Bread.*'
+- assertVisible: 'Cheese.*'
+- assertVisible: 'Wine.*'
+- assertNotVisible: { text: 'Bread.*', index: 1 }
+- assertNotVisible: { text: 'Cheese.*', index: 1 }
+- assertNotVisible: { text: 'Wine.*', index: 1 }
+- tapOn: 'Wine.*'
+- scrollUntilVisible: { element: { id: receipt-image }, timeout: 40000 }

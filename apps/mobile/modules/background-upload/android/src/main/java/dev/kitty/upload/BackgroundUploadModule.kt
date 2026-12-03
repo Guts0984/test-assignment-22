@@ -28,6 +28,8 @@ class BackgroundUploadModule : Module() {
         .setInputData(workDataOf("url" to url, "fields" to JSONObject(fields).toString(), "path" to path))
         .build()
       manager.enqueueUniqueWork("receipt-$id", ExistingWorkPolicy.REPLACE, request).result.get()
+      // The lambda's last value is the JS result, and WorkManager's state cannot cross.
+      Unit
     }
 
     AsyncFunction("status") { id: String ->
@@ -42,6 +44,7 @@ class BackgroundUploadModule : Module() {
 
     AsyncFunction("cancel") { id: String ->
       manager.cancelUniqueWork("receipt-$id").result.get()
+      Unit
     }
   }
 }
