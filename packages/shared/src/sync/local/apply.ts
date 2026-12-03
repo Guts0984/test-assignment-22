@@ -1,9 +1,9 @@
 // Applies server state (pull, or the snapshot returned by a push) and server decisions.
 import type { MutationResult, Snapshot } from '../protocol';
 import { IDS } from './ledger';
-import { materializeExpense, materializeExpenses, materializeSettlement } from './materialize';
+import { materializeExpenses, materializeSettlement } from './materialize';
 import { DATA_TABLES } from './migrations';
-import { int, text, type Sql } from './port';
+import { text, type Sql } from './port';
 
 export const applySnapshot = async (tx: Sql, snapshot: Snapshot): Promise<void> => {
   for (const group of snapshot.groups) {
@@ -69,61 +69,91 @@ export const purgeGroup = async (tx: Sql, groupId: string): Promise<void> => {
   }
 };
 
-const addNotice = async (
-  tx: Sql,
-  entry: { groupId: string; entityId: string; code: string; label: string; at: string },
-): Promise<void> =>
-  tx.run(
-    'INSERT INTO notices (group_id, entity_id, code, label, created_at) VALUES (?, ?, ?, ?, ?)',
-    [entry.groupId, entry.entityId, entry.code, entry.label, entry.at],
-  );
-
-/** Removes acknowledged outbox rows and records anything the person has to see. */
+/**
+ * Removes acknowledged outbox rows and records anything the person has to see. Same result as
+ * handling the results one by one, in a number of statements that does not grow with them.
+ */
 export const settleResults = async (
   tx: Sql,
   results: readonly MutationResult[],
   at: string,
 ): Promise<void> => {
+  if (results.length === 0) return;
+  const rows = await tx.query(`SELECT id, group_id, entity_id FROM outbox WHERE id IN (${IDS})`, [
+    JSON.stringify(results.map((r) => r.id)),
+  ]);
+  const outbox = new Map(rows.map((r) => [text(r, 'id'), r]));
+  const rejected = results.filter((r) => r.status === 'rejected').map((r) => r.id);
+  const titleRows = await tx.query(
+    `SELECT o.id, e.title FROM outbox o JOIN expenses e ON e.id = o.entity_id
+      WHERE o.id IN (${IDS})`,
+    [JSON.stringify(rejected)],
+  );
+  const titles = new Map(titleRows.map((r) => [text(r, 'id'), text(r, 'title')]));
   const touched = new Map<string, string>();
+  const purged = new Set<string>();
+  const answered = new Set<string>();
+  const conflicts: unknown[] = [];
+  const notices: unknown[] = [];
   for (const result of results) {
-    const row = (
-      await tx.query('SELECT group_id, entity_id FROM outbox WHERE id = ?', [result.id])
-    )[0];
-    if (!row) continue;
+    const row = outbox.get(result.id);
     const groupId = text(row, 'group_id');
+    // Gone already, or answered twice. Rows of a group revoked in this batch are handled too:
+    // the purge below removes whatever they wrote, as one by one would.
+    if (!row || answered.has(result.id)) continue;
     const entityId = text(row, 'entity_id');
-    await tx.run('DELETE FROM outbox WHERE id = ?', [result.id]);
+    answered.add(result.id);
     touched.set(entityId, groupId);
     if (result.code === 'GROUP_ACCESS_REVOKED') {
-      await purgeGroup(tx, groupId);
-      await addNotice(tx, { groupId: '', entityId, code: result.code, label: '', at });
+      purged.add(groupId);
+      notices.push(['', entityId, result.code, '', at]);
       continue;
     }
     for (const c of result.conflicts ?? []) {
-      await tx.run(
-        `INSERT OR REPLACE INTO conflicts (entity_id, field, group_id, mine_json, theirs_json, server_version)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        [entityId, c.field, groupId, JSON.stringify(c.mine), JSON.stringify(c.theirs), c.version],
-      );
+      conflicts.push([
+        entityId,
+        c.field,
+        groupId,
+        JSON.stringify(c.mine),
+        JSON.stringify(c.theirs),
+        c.version,
+      ]);
     }
     if (result.status === 'rejected') {
-      const title = (await tx.query('SELECT title FROM expenses WHERE id = ?', [entityId]))[0];
-      await addNotice(tx, {
-        groupId,
-        entityId,
-        code: result.code ?? 'INTERNAL',
-        label: text(title, 'title'),
-        at,
-      });
+      notices.push([groupId, entityId, result.code ?? 'INTERNAL', titles.get(result.id) ?? '', at]);
     }
   }
-  // A rejected change must disappear from the visible state as well.
-  for (const [entityId, groupId] of touched) {
-    const isExpense = int(
-      (await tx.query('SELECT count(*) AS n FROM expenses WHERE id = ?', [entityId]))[0],
-      'n',
+  await tx.run(`DELETE FROM outbox WHERE id IN (${IDS})`, [JSON.stringify([...answered])]);
+  if (conflicts.length > 0) {
+    await tx.run(
+      `INSERT OR REPLACE INTO conflicts (entity_id, field, group_id, mine_json, theirs_json, server_version)
+       SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'),
+              json_extract(value, '$[3]'), json_extract(value, '$[4]'), json_extract(value, '$[5]')
+         FROM json_each(?)`,
+      [JSON.stringify(conflicts)],
     );
-    if (isExpense > 0) await materializeExpense(tx, groupId, entityId);
-    else await materializeSettlement(tx, groupId, entityId);
+  }
+  if (notices.length > 0) {
+    await tx.run(
+      `INSERT INTO notices (group_id, entity_id, code, label, created_at)
+       SELECT json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]'),
+              json_extract(value, '$[3]'), json_extract(value, '$[4]')
+         FROM json_each(?)`,
+      [JSON.stringify(notices)],
+    );
+  }
+  // After the inserts, as one by one would: a purge also takes what this batch wrote there.
+  for (const groupId of purged) await purgeGroup(tx, groupId);
+  // A rejected change must disappear from the visible state as well.
+  const expenseRows = await tx.query(`SELECT id FROM expenses WHERE id IN (${IDS})`, [
+    JSON.stringify([...touched.keys()]),
+  ]);
+  const expenses = new Set(expenseRows.map((r) => text(r, 'id')));
+  await materializeExpenses(
+    tx,
+    [...touched].filter(([id]) => expenses.has(id)).map(([id, groupId]) => ({ id, groupId })),
+  );
+  for (const [id, groupId] of touched) {
+    if (!expenses.has(id)) await materializeSettlement(tx, groupId, id);
   }
 };

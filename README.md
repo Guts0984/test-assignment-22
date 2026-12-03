@@ -147,6 +147,14 @@ A test applies a pull in one batch and one record at a time and requires identic
 counts the statements for 1 and 1 000 expenses. Left: about 3 s of JavaScript (parsing and
 validating 0.7 MB of JSON on Hermes), not yet profiled.
 
+**P6 catch-up of 500 offline changes: 9.2 s → 4.5 s p50, 11.0 s → 5.9 s p95 (budget 5 s, p95 still
+failing).** Same pattern on the acknowledgment side, found the same way: each answered change cost
+about six SQLite calls plus its own re-materialization. Changed: the answers of a batch are settled
+with set-based statements (one read of the outbox rows, one delete, one insert each for conflicts and
+notices, one batched re-materialization), with the same effect as one by one, purges of revoked
+groups included; a test requires identical tables for both. Measured on the same build as the P5
+change, which also shortens the pull that ends a catch-up.
+
 ## Sync protocol
 
 **On the phone** (SQLite, `packages/shared/src/sync/local/migrations.ts`): groups, members,
