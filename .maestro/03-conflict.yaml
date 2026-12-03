@@ -13,8 +13,10 @@ appId: ${APP_ID}
 - runFlow: { file: lib/edit-amount.yaml, env: { AMOUNT: '111' } }
 - runFlow: { file: lib/open-group.yaml, env: { APP_ID: '${APP_ID_B}' } }
 - runFlow: { file: lib/edit-amount.yaml, env: { APP_ID: '${APP_ID_B}', AMOUNT: '222' } }
+# A backgrounded app still syncs when the network returns, so phone B is stopped: phone A
+# syncs first and phone B is the one that is asked. (Both orders: money-sync.adv.test.ts.)
+- stopApp: '${APP_ID_B}'
 - runScript: { file: lib/net.js, env: { NET: 'on' } }
-# Phone A syncs first, so phone B is the one that is asked.
 - runFlow: lib/open-group.yaml
 - extendedWaitUntil: { notVisible: 'Not sent yet', timeout: 60000 }
 - runFlow: lib/conflict-resolve.yaml
