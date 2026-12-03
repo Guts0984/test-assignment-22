@@ -117,7 +117,8 @@ jobs:
         run: docker compose logs --no-color --tail 200
 
   ios:
-    runs-on: macos-15
+    # Expo SDK 58 packages need Swift tools 6.2, which ships with Xcode 26.
+    runs-on: macos-26
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5

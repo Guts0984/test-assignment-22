@@ -108,6 +108,7 @@ try {
 } finally {
   await fetch(`${toxiproxy}/proxies/edge`, {
     method: 'POST',
+    headers: { connection: 'close' },
     body: JSON.stringify({ enabled: true }),
   });
 }

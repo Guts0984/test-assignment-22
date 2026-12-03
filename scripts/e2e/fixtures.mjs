@@ -5,6 +5,9 @@ const call = async (base, path, body, token) => {
   const response = await fetch(`${base}${path}`, {
     method: 'POST',
     headers: {
+      // The runner blocks its event loop while Maestro runs, so a pooled connection that
+      // the server has closed meanwhile would be reused and fail.
+      connection: 'close',
       ...(body ? { 'content-type': 'application/json' } : {}),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
