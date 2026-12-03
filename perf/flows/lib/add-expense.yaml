@@ -1,0 +1,17 @@
+# The e2e add-expense steps for the 20-member perf group. Its form is long, and Maestro's
+# scrollUntilVisible sometimes swipes without moving it, so this swipes explicitly.
+appId: ${APP_ID}
+---
+- tapOn: { id: add-expense }
+- tapOn: { id: title }
+- inputText: ${TITLE}
+- tapOn: { id: amount }
+- inputText: ${AMOUNT}
+- hideKeyboard
+- repeat:
+    while: { notVisible: { id: save-expense } }
+    times: 20
+    commands:
+      - swipe: { start: '50%, 75%', end: '50%, 25%', duration: 300 }
+- tapOn: { id: save-expense }
+- extendedWaitUntil: { visible: { id: add-expense }, timeout: 15000 }

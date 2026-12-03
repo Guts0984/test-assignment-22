@@ -14,4 +14,9 @@ export const logger = {
     // eslint-disable-next-line no-console
     console.warn(message, JSON.stringify(redact(context)));
   },
+  /** Perf builds only: one line `pnpm perf` reads from logcat. Never carries user data. */
+  perf: (line: string): void => {
+    // eslint-disable-next-line no-console
+    console.info(`KITTY_PERF ${line}`);
+  },
 };

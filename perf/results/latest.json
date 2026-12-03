@@ -1,0 +1,45 @@
+{
+  "at": "2026-12-03T20:09:41.158Z",
+  "commit": "b564d29",
+  "device": {
+    "avd": "kitty_pixel7_api35",
+    "cores": 4,
+    "memKb": 4013924,
+    "sdk": 35
+  },
+  "rows": [
+    {
+      "process": 0,
+      "name": "Data generation (20 people, 5 000 expenses, 50 receipts)",
+      "unit": "s",
+      "kind": "max",
+      "budget": 10,
+      "p50": 5.473939797,
+      "p95": 5.473939797,
+      "result": "pass",
+      "n": 1
+    },
+    {
+      "process": 10,
+      "name": "Sync server: 200 devices at once (push + pull)",
+      "unit": "ms",
+      "kind": "max",
+      "budget": 100,
+      "p50": 2334.7346799999978,
+      "p95": 5807.832579999995,
+      "result": "FAIL",
+      "n": 2000
+    },
+    {
+      "process": 10,
+      "name": "Sync server: extra SQL statements at 500 vs 1 change",
+      "unit": "statements",
+      "kind": "max",
+      "budget": 0,
+      "p50": 0,
+      "p95": 0,
+      "result": "pass",
+      "n": 1
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+# Process 8: open the group, add an expense, back - round and round.
+appId: dev.kitty.app
+---
+- extendedWaitUntil: { visible: '${GROUP}', timeout: 30000 }
+- repeat:
+    times: ${TIMES}
+    commands:
+      - tapOn: '${GROUP}'
+      - extendedWaitUntil: { visible: { id: add-expense }, timeout: 15000 }
+      - runFlow:
+          file: lib/add-expense.yaml
+          env: { TITLE: 'Leak loop', AMOUNT: '1.00' }
+      - back
+      - extendedWaitUntil: { visible: '${GROUP}', timeout: 15000 }

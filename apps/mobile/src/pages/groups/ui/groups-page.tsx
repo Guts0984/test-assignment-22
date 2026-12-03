@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import { Pressable } from 'react-native';
 import { formatMoney } from '@kitty/shared/money/format';
@@ -7,6 +8,7 @@ import { CreateGroupForm } from '@/features/create-group';
 import { SignOutButton } from '@/features/session';
 import { Notices } from '@/widgets/notices';
 import { useLocalQuery, useSyncStatus, useUser } from '@/shared/model/services';
+import { perf } from '@/shared/perf';
 import { Card, Screen, Txt } from '@/shared/ui/kit';
 
 export function GroupsPage() {
@@ -15,7 +17,14 @@ export function GroupsPage() {
   const status = useSyncStatus();
   const userId = user?.userId ?? '';
   const { data = [] } = useLocalQuery(['groups', userId], (db) => listGroups(db, userId));
-  const open = (id: string) => router.push(`/group/${id}`);
+  const open = (id: string) => {
+    perf.start('group-open');
+    router.push(`/group/${id}`);
+  };
+  const shown = data.length > 0;
+  useEffect(() => {
+    if (shown) requestAnimationFrame(() => perf.once('groups-ready'));
+  }, [shown]);
 
   return (
     <Screen>

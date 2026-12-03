@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { call, type ApiFailure } from '@/shared/api/call';
 import { authLogin, authLogout, authRegister, devicesUpdate } from '@/shared/api/generated/client';
 import { logger } from '@/shared/lib/logger';
+import { perf } from '@/shared/perf';
 import type { Services, User } from '@/shared/model/services';
 
 const sessionSchema = z.object({
@@ -75,6 +76,7 @@ const start = async (services: Services, value: unknown): Promise<void> => {
   ]);
   await services.session.adopt(tokens);
   services.user.set({ userId: user.id, displayName: user.displayName });
+  perf.start('first-sync');
   services.sync.start();
   void registerPush(services);
   void services.sync.request();

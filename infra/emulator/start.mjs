@@ -8,7 +8,8 @@ const port = Number(process.argv[3] ?? 5554);
 const serial = `emulator-${port}`;
 const env = androidEnv();
 
-// swiftshader_indirect segfaults with emulator 37 on Fedora 44; guest rendering boots reliably.
+// Host GPU: guest (software) rendering made the UI lag badly and would distort every frame
+// measurement. Set EMULATOR_GPU=guest on a machine without a usable GPU.
 const child = spawn(
   'emulator',
   [
@@ -21,7 +22,7 @@ const child = spawn(
     '-no-boot-anim',
     '-no-snapshot',
     '-gpu',
-    'guest',
+    process.env.EMULATOR_GPU ?? 'host',
   ],
   { env, detached: true, stdio: 'ignore' },
 );

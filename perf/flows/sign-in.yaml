@@ -1,0 +1,6 @@
+# Process 5: a new install signs in; the first sync is timed inside the app.
+appId: dev.kitty.app
+---
+- launchApp
+- runFlow: ../../.maestro/lib/sign-in.yaml
+- extendedWaitUntil: { visible: '${GROUP}', timeout: 120000 }

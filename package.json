@@ -18,6 +18,7 @@
     "down": "docker compose --profile e2e down",
     "smoke": "node scripts/smoke.mjs",
     "leaks": "node scripts/log-leaks.mjs",
+    "perf:datagen": "pnpm --filter @kitty/perf datagen",
     "mutation-check": "node scripts/mutation-check.mjs",
     "android": "node scripts/mobile.mjs android",
     "ios": "node scripts/mobile.mjs ios",
@@ -32,7 +33,8 @@
     "e2e:build:android": "node scripts/e2e/build.mjs android",
     "e2e:build:ios": "node scripts/e2e/build.mjs ios",
     "e2e:android": "node scripts/e2e/run.mjs android",
-    "e2e:ios": "node scripts/e2e/run.mjs ios"
+    "e2e:ios": "node scripts/e2e/run.mjs ios",
+    "perf": "pnpm --filter @kitty/perf run perf"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

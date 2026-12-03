@@ -2,6 +2,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { useController, useForm } from 'react-hook-form';
 import { CURRENCY_CODES } from '@kitty/shared/money/currency';
 import { CATEGORIES } from '@kitty/shared/schemas/expense';
+import { perf } from '@/shared/perf';
 import { Button, Input, Row, Txt } from '@/shared/ui/kit';
 import {
   preview,
@@ -65,6 +66,7 @@ export function ExpenseFormView({ initial, receiptId, nameOf, onSubmit, children
     if (!result.ok) return setErrors(result.error);
     setErrors({});
     setBusy(true);
+    perf.start('balances-update');
     await onSubmit(result.value);
   };
 

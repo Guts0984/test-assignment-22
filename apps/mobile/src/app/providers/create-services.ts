@@ -16,6 +16,7 @@ import {
 } from '@/shared/model/services';
 import { readStoredUser, wipeLocal } from '@/features/session';
 import { processUploads } from '@/features/attach-receipt';
+import { perf } from '@/shared/perf';
 
 export type Platform = {
   readonly db: AppDb;
@@ -55,6 +56,7 @@ export const createServices = async (deps: Platform): Promise<Services> => {
       };
     },
     onSynced: async (revoked) => {
+      perf.end('first-sync');
       for (const groupId of revoked) await deps.files.removeGroup(groupId);
       await processUploads(services);
     },

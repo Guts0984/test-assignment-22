@@ -1,0 +1,21 @@
+{
+  "name": "@kitty/perf",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "datagen": "tsx src/datagen-cli.ts",
+    "perf": "tsx src/run.ts"
+  },
+  "dependencies": {
+    "@kitty/db": "workspace:*",
+    "@kitty/shared": "workspace:*",
+    "@node-rs/argon2": "^2.2.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15",
+    "vitest": "^5.1.2"
+  }
+}

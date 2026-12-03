@@ -10,3 +10,5 @@ services:
       RL_INVITE_IP_MAX: '100000'
       RL_SYNC_DEVICE_MAX: '100000'
       RL_UPLOAD_USER_MAX: '100000'
+      # pnpm perf reads the statement count of each sync from the x-query-count header.
+      QUERY_COUNTER: 'true'

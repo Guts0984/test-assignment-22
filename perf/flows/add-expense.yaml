@@ -1,0 +1,12 @@
+# Process 4: add expenses in the big group; the app times save -> balances fresh.
+appId: dev.kitty.app
+---
+- extendedWaitUntil: { visible: '${GROUP}', timeout: 30000 }
+- tapOn: '${GROUP}'
+- repeat:
+    times: ${TIMES}
+    commands:
+      - runFlow:
+          file: lib/add-expense.yaml
+          env: { TITLE: 'Perf add', AMOUNT: '12.34' }
+- back

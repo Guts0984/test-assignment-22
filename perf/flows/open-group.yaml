@@ -1,0 +1,11 @@
+# Process 2: tap the big group, wait for its first screen, go back; the app times each open.
+appId: dev.kitty.app
+---
+- extendedWaitUntil: { visible: '${GROUP}', timeout: 30000 }
+- repeat:
+    times: ${TIMES}
+    commands:
+      - tapOn: '${GROUP}'
+      - extendedWaitUntil: { visible: { id: add-expense }, timeout: 15000 }
+      - back
+      - extendedWaitUntil: { visible: '${GROUP}', timeout: 15000 }

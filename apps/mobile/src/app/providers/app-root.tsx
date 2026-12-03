@@ -8,9 +8,11 @@ import { openAppDb } from '@/shared/db/open';
 import { newId } from '@/shared/lib/ids';
 import { logger } from '@/shared/lib/logger';
 import { ServicesProvider, useUser, type Services } from '@/shared/model/services';
+import { perf } from '@/shared/perf';
 import { secureStore } from '@/shared/secure/store';
 import { Screen, Txt, useColors } from '@/shared/ui/kit';
 import { backgroundUpload } from '../../../modules/background-upload';
+import { perfCommands } from '../perf';
 import { askPermission, listenForTaps, pushRegistration } from '../push/notifications';
 import { createServices } from './create-services';
 import { files } from './files';
@@ -91,12 +93,21 @@ export function AppRoot() {
   const [services, setServices] = useState<Services>();
   const [failed, setFailed] = useState(false);
 
+  // Perf builds: JS frames per second in the device log; nothing elsewhere.
+  useEffect(() => perf.startFrameCounter(), []);
+
   useEffect(() => {
     booted ??= boot();
-    booted.then(setServices, (error: unknown) => {
-      logger.warn('boot failed', { reason: String(error) });
-      setFailed(true);
-    });
+    booted.then(
+      (ready) => {
+        perfCommands.attach(ready);
+        setServices(ready);
+      },
+      (error: unknown) => {
+        logger.warn('boot failed', { reason: String(error) });
+        setFailed(true);
+      },
+    );
   }, []);
 
   return (

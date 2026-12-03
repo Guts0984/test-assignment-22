@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { formatMoney } from '@kitty/shared/money/format';
-import { myBalanceText } from '@/entities/balance';
+import { myBalanceText, readGroupBalances } from '@/entities/balance';
 import { getGroup } from '@/entities/group';
 import { InviteButton } from '@/features/invite';
 import { RemoveMemberButton } from '@/features/remove-member';
@@ -10,7 +10,8 @@ import { BalancesPanel } from '@/widgets/balances-panel';
 import { ExpenseList } from '@/widgets/expense-list';
 import { HistoryFeed } from '@/widgets/history-feed';
 import { Notices } from '@/widgets/notices';
-import { useLocalQuery, useUser } from '@/shared/model/services';
+import { useLocalQuery, useServices, useUser } from '@/shared/model/services';
+import { perf } from '@/shared/perf';
 import { Button, Row, Screen, Txt } from '@/shared/ui/kit';
 
 const TABS = ['expenses', 'balances', 'history'] as const;
@@ -19,7 +20,14 @@ export function GroupPage({ groupId }: { groupId: string }) {
   const router = useRouter();
   const userId = useUser()?.userId ?? '';
   const [tab, setTab] = useState<(typeof TABS)[number]>('expenses');
+  const { db } = useServices();
   const group = useLocalQuery(['group', groupId, userId], (db) => getGroup(db, userId, groupId));
+  const myNet = group.data?.myNetMinor;
+  useEffect(() => {
+    // Perf builds: a saved expense is done when this balance and who-pays-whom are fresh.
+    if (myNet === undefined || !perf.running('balances-update')) return;
+    void readGroupBalances(db, groupId).then(() => perf.end('balances-update'));
+  }, [db, groupId, myNet]);
 
   if (group.isPending) return <Screen>{null}</Screen>;
   if (!group.data) {
