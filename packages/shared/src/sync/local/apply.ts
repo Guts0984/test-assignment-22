@@ -1,6 +1,7 @@
 // Applies server state (pull, or the snapshot returned by a push) and server decisions.
 import type { MutationResult, Snapshot } from '../protocol';
-import { materializeExpense, materializeSettlement } from './materialize';
+import { IDS } from './ledger';
+import { materializeExpense, materializeExpenses, materializeSettlement } from './materialize';
 import { DATA_TABLES } from './migrations';
 import { int, text, type Sql } from './port';
 
@@ -20,14 +21,24 @@ export const applySnapshot = async (tx: Sql, snapshot: Snapshot): Promise<void> 
       );
     }
   }
-  for (const e of snapshot.expenses) {
+  if (snapshot.expenses.length > 0) {
     await tx.run(
-      `INSERT INTO expenses (id, group_id, server_json, created_at) VALUES (?, ?, ?, ?)
+      `INSERT INTO expenses (id, group_id, server_json, created_at)
+       SELECT json_extract(value, '$.id'), json_extract(value, '$.groupId'), value,
+              json_extract(value, '$.createdAt')
+         FROM json_each(?) WHERE true
        ON CONFLICT (id) DO UPDATE SET server_json = excluded.server_json`,
-      [e.id, e.groupId, JSON.stringify(e), e.createdAt],
+      [JSON.stringify(snapshot.expenses)],
     );
-    if (e.deletedAt !== null) await tx.run('DELETE FROM conflicts WHERE entity_id = ?', [e.id]);
-    await materializeExpense(tx, e.groupId, e.id);
+    const deleted = snapshot.expenses.filter((e) => e.deletedAt !== null).map((e) => e.id);
+    if (deleted.length > 0) {
+      await tx.run(`DELETE FROM conflicts WHERE entity_id IN (${IDS})`, [JSON.stringify(deleted)]);
+    }
+    await materializeExpenses(
+      tx,
+      snapshot.expenses.map((e) => ({ groupId: e.groupId, id: e.id })),
+      new Map(snapshot.expenses.map((e) => [e.id, e])),
+    );
   }
   for (const s of snapshot.settlements) {
     await tx.run(
@@ -39,10 +50,13 @@ export const applySnapshot = async (tx: Sql, snapshot: Snapshot): Promise<void> 
     );
     await materializeSettlement(tx, s.groupId, s.id);
   }
-  for (const h of snapshot.history) {
+  if (snapshot.history.length > 0) {
     await tx.run(
-      'INSERT OR REPLACE INTO history (id, group_id, entity_id, at, json) VALUES (?, ?, ?, ?, ?)',
-      [h.id, h.groupId, h.entityId, h.at, JSON.stringify(h)],
+      `INSERT OR REPLACE INTO history (id, group_id, entity_id, at, json)
+       SELECT json_extract(value, '$.id'), json_extract(value, '$.groupId'),
+              json_extract(value, '$.entityId'), json_extract(value, '$.at'), value
+         FROM json_each(?)`,
+      [JSON.stringify(snapshot.history)],
     );
   }
 };

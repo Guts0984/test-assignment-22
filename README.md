@@ -136,6 +136,17 @@ Golden vectors on Hermes (release build): 150 groups match the server.
 
 One commit per change, each with numbers before and after.
 
+**P5 first sync: 35.5 s → 5.3 s (p50; budget 4 s, still failing).** Found with the perf build's
+slow-statement log (`KITTY_PERF sql`, every SQLite call over 4 ms) and the nginx request time: the
+server answered in 0.6 s, the phone then ran about a dozen awaited SQLite calls per expense
+(~60 000 for 5 000). Changed: a pull is written with set-based statements over `json_each(?)`
+(insert the server rows, one read of pending changes, ledger and balances in three statements, one
+`UPDATE … FROM`), a constant number whatever its size; pulled records are not read back and parsed
+again. Paid with memory: the whole pull is held as JSON strings, PSS peak 128 → 205 MB (budget 250).
+A test applies a pull in one batch and one record at a time and requires identical tables; another
+counts the statements for 1 and 1 000 expenses. Left: about 3 s of JavaScript (parsing and
+validating 0.7 MB of JSON on Hermes), not yet profiled.
+
 ## Sync protocol
 
 **On the phone** (SQLite, `packages/shared/src/sync/local/migrations.ts`): groups, members,

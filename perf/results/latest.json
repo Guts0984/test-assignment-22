@@ -1,12 +1,13 @@
 {
-  "at": "2026-12-03T20:09:41.158Z",
-  "commit": "b564d29",
+  "at": "2026-12-03T20:45:37.963Z",
+  "commit": "9d61249",
   "device": {
     "avd": "kitty_pixel7_api35",
     "cores": 4,
-    "memKb": 4013924,
+    "memKb": 4013936,
     "sdk": 35
   },
+  "golden": 150,
   "rows": [
     {
       "process": 0,
@@ -14,32 +15,76 @@
       "unit": "s",
       "kind": "max",
       "budget": 10,
-      "p50": 5.473939797,
-      "p95": 5.473939797,
+      "p50": 4.06159336,
+      "p95": 4.06159336,
       "result": "pass",
       "n": 1
     },
     {
-      "process": 10,
-      "name": "Sync server: 200 devices at once (push + pull)",
+      "process": 5,
+      "name": "First sync: ready",
       "unit": "ms",
       "kind": "max",
-      "budget": 100,
-      "p50": 2334.7346799999978,
-      "p95": 5807.832579999995,
+      "budget": 4000,
+      "p50": 5337.5,
+      "p95": 5342.3,
       "result": "FAIL",
-      "n": 2000
+      "n": 3
     },
     {
-      "process": 10,
-      "name": "Sync server: extra SQL statements at 500 vs 1 change",
-      "unit": "statements",
+      "process": 5,
+      "name": "First sync: server response (gzip)",
+      "unit": "MB",
       "kind": "max",
-      "budget": 0,
-      "p50": 0,
-      "p95": 0,
+      "budget": 1,
+      "p50": 0.717008,
+      "p95": 0.717008,
       "result": "pass",
-      "n": 1
+      "n": 3
+    },
+    {
+      "process": 5,
+      "name": "First sync: app memory (PSS peak)",
+      "unit": "MB",
+      "kind": "max",
+      "budget": 250,
+      "p50": 204.76953125,
+      "p95": 205.212890625,
+      "result": "pass",
+      "n": 3
+    },
+    {
+      "process": 6,
+      "name": "Catch up 500 offline changes: all sent",
+      "unit": "ms",
+      "kind": "max",
+      "budget": 5000,
+      "p50": 4474,
+      "p95": 5907,
+      "result": "FAIL",
+      "n": 3
+    },
+    {
+      "process": 6,
+      "name": "Catch up: HTTP requests",
+      "unit": "requests",
+      "kind": "max",
+      "budget": 5,
+      "p50": 3,
+      "p95": 3,
+      "result": "pass",
+      "n": 3
+    },
+    {
+      "process": 6,
+      "name": "Catch up: JS FPS (average)",
+      "unit": "fps",
+      "kind": "min",
+      "budget": 50,
+      "p50": 51.34596211365902,
+      "p95": 50.148957298907646,
+      "result": "pass",
+      "n": 3
     }
   ]
 }
