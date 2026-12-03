@@ -6,7 +6,7 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "start": "node dist/main.js"
+    "start": "node dist/entrypoint.js"
   },
   "dependencies": {
     "@kitty/shared": "workspace:*",
@@ -15,7 +15,9 @@
     "@nestjs/platform-express": "^11.2.12",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@kitty/db": "workspace:*",
+    "prisma": "7.10.1"
   },
   "devDependencies": {
     "@nestjs/testing": "^11.2.12",

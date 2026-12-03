@@ -111,6 +111,10 @@ services:
     environment:
       <<: *common-env
       API_PORT: ${API_PORT:-3000}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-kitty}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-kitty}
+      RATES_URL: ${RATES_URL:-http://rates:4001}
+      MIGRATE_ON_START: ${MIGRATE_ON_START:-true}
+      SEED_ON_START: ${SEED_ON_START:-true}
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }

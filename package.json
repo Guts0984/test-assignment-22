@@ -12,13 +12,15 @@
     "format": "prettier --write .",
     "build": "pnpm -r --if-present run build",
     "test": "pnpm -r --if-present run test",
-    "verify": "pnpm build && pnpm typecheck && pnpm lint && pnpm test",
+    "verify": "pnpm build && pnpm typecheck && pnpm lint && pnpm test && pnpm services && pnpm test:int",
     "env:init": "node scripts/env-init.mjs",
     "up": "docker compose up --build -d --wait",
     "down": "docker compose down",
     "smoke": "node scripts/smoke.mjs",
     "android": "pnpm --filter @kitty/mobile android",
-    "ios": "pnpm --filter @kitty/mobile ios"
+    "ios": "pnpm --filter @kitty/mobile ios",
+    "test:int": "pnpm -r --workspace-concurrency=1 --if-present run test:int",
+    "services": "docker compose up -d --wait postgres redis minio rates push"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

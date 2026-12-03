@@ -1,0 +1,40 @@
+// Container start: apply migrations, seed demo data, then run the api.
+// `migrate deploy` takes its own advisory lock and the seed takes another, so two copies are safe.
+import { execFileSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { createDb } from '@kitty/db/client';
+import { httpRate, seed } from '@kitty/db/seed/seed';
+import { env } from './config/env';
+
+const prepare = async (): Promise<void> => {
+  if (env.MIGRATE_ON_START) {
+    const cwd = join(dirname(require.resolve('@kitty/db/client')), '..');
+    execFileSync(
+      process.execPath,
+      [require.resolve('prisma/build/index.js'), 'migrate', 'deploy'],
+      {
+        cwd,
+        stdio: 'inherit',
+      },
+    );
+  }
+  if (env.SEED_ON_START) {
+    const db = createDb(env.DATABASE_URL, 2);
+    try {
+      const result = await seed(db, { now: () => new Date(), rate: httpRate(env.RATES_URL) });
+      process.stdout.write(`seed: ${result}\n`);
+    } finally {
+      await db.$disconnect();
+    }
+  }
+};
+
+void prepare().then(
+  // Load the server only after the database is ready.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  () => require('./main'),
+  (error: unknown) => {
+    process.stderr.write(`startup failed: ${error instanceof Error ? error.message : 'unknown'}\n`);
+    process.exit(1);
+  },
+);

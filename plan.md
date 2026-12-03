@@ -231,6 +231,8 @@ Block numbers refer to §8. Test paths are planned; they are created in the bloc
 | DV10 | Plan implied the official MinIO image | "MinIO" | `minio/minio` is no longer pullable from Docker Hub or Quay. Compose uses the same server built by Chainguard (`cgr.dev/chainguard/minio`, release 2026-11, amd64 + arm64), pinned by digest. |
 | DV11 | CLAUDE.md: shared infra for api and worker under each app | — | Docker builds need no change; TypeScript is pinned to **6.0** (typescript-eslint doesn't support TS 7 yet). pnpm uses `nodeLinker: hoisted` (A39) for Metro. pnpm recorded `minimumReleaseAgeExclude` entries for the Expo SDK 58 packages published days ago. |
 | DV12 | Plan §0: run Linux CI jobs locally with `act` | CI on every commit | Not needed: with the §8.1 push workflow the real GitHub runs are the evidence. |
+| DV13 | Plan §4.2 and CLAUDE.md put Prisma inside `apps/api` | — | The worker needs the same schema and client, so they live in **`packages/db`** (schema, migrations, client factory, seed). `packages/shared` stays pure. |
+| DV14 | Plan §4.6 had `expense_payers`, `expense_split` and `sync_conflicts` tables | — | Payers and split are `jsonb` columns on the expense (written and read as one document, which keeps sync at a constant number of statements); the normalized money is in `ledger_entries`, guarded by deferred triggers. A conflict is persisted in the stored mutation result and on the phone, so no separate table. Passwords use `@node-rs/argon2` (argon2id, prebuilt, no build scripts). |
 
 No technology named by CLAUDE.md is forbidden by the assignment, so no block was removed.
 
@@ -658,8 +660,8 @@ Every commit: `pnpm verify` green locally (typecheck, lint, openapi:check from B
 - [x] Phase 0: plan.md written
 - [x] Plan approved (2026-12-03), with the branch/push/CI workflow in §8.1
 - [x] B1 scaffold, compose, stubs, CI (branch dev1; CI run 47102471804 red, fix d50a6d3 green and merged to main)
-- [x] B2 shared: money, FX, balances, settle-up, merge, protocol, engine core (branch dev2)
-- [ ] B3 db schema, constraints, seed
+- [x] B2 shared: money, FX, balances, settle-up, merge, protocol, engine core (branch dev2, CI green, merged)
+- [x] B3 db schema, constraints, seed (branch dev3)
 - [ ] B4 api core: auth, groups, invites, access, errors, OpenAPI client, limiter
 - [ ] B5 sync and realtime
 - [ ] B6 worker: pushes, receipts, rates, reconciler, sweep

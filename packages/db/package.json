@@ -1,0 +1,29 @@
+{
+  "name": "@kitty/db",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    "./testing/*": "./testing/*.ts",
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "generate": "prisma generate",
+    "build": "prisma generate && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:int": "vitest run"
+  },
+  "dependencies": {
+    "@kitty/shared": "workspace:*",
+    "@node-rs/argon2": "^2.2.2",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "pg": "^8.23.1",
+    "prisma": "7.10.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
+  }
+}
