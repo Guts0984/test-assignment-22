@@ -47,6 +47,9 @@ const config: ExpoConfig = {
           // download, paid for with the libraries extracted on the device at install.
           useLegacyPackaging: true,
         },
+        // C, C++ and Objective-C compiles go through ccache when it is installed (CI caches its
+        // results between runs); without ccache the build is unchanged.
+        ios: { ccacheEnabled: true },
       },
     ],
   ],

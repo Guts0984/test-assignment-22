@@ -1,7 +1,7 @@
 // Builds the e2e variant: the release config, talking to the server through Toxiproxy, plus
 // the second copy used as the other phone.
 import { execFileSync } from 'node:child_process';
-import { cpSync, rmSync } from 'node:fs';
+import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { androidEnv } from '../../infra/emulator/sdk.mjs';
 
@@ -37,25 +37,36 @@ if (platform === 'android') {
   const env = { ...process.env, ...e2e };
   run('npx', ['expo', 'prebuild', '--platform', 'ios'], app, env);
   const ios = join(app, 'ios');
-  for (const [name, id] of [
-    ['second', 'dev.kitty.app.b'],
-    ['first', 'dev.kitty.app'],
-  ]) {
-    run(
-      'xcodebuild',
-      [
-        ...['-workspace', 'Kitty.xcworkspace', '-scheme', 'Kitty', '-configuration', 'Release'],
-        ...['-sdk', 'iphonesimulator', '-derivedDataPath', 'build/derived', '-quiet'],
-        `PRODUCT_BUNDLE_IDENTIFIER=${id}`,
-      ],
-      ios,
-      env,
-    );
-    // Products stay where Xcode puts them: moving them (CONFIGURATION_BUILD_DIR) breaks the
-    // module maps of the pods. Each copy of the app is taken out after its build.
-    const built = join(ios, 'build/derived/Build/Products/Release-iphonesimulator/Kitty.app');
-    rmSync(join(ios, 'build', name), { recursive: true, force: true });
-    cpSync(built, join(ios, 'build', name, 'Kitty.app'), { recursive: true });
+  // The bundle id is set in the app's own project, never on the xcodebuild command line: a
+  // command-line setting applies to every pod target too, so the second copy would rebuild
+  // React Native and all pods from scratch. This way it relinks only the app target.
+  const project = join(ios, 'Kitty.xcodeproj/project.pbxproj');
+  const original = readFileSync(project, 'utf8');
+  const setting = 'PRODUCT_BUNDLE_IDENTIFIER = "dev.kitty.app";';
+  if (!original.includes(setting)) throw new Error(`build: ${setting} not found in ${project}`);
+  try {
+    for (const [name, id] of [
+      ['first', 'dev.kitty.app'],
+      ['second', 'dev.kitty.app.b'],
+    ]) {
+      writeFileSync(project, original.replaceAll(setting, `PRODUCT_BUNDLE_IDENTIFIER = "${id}";`));
+      run(
+        'xcodebuild',
+        [
+          ...['-workspace', 'Kitty.xcworkspace', '-scheme', 'Kitty', '-configuration', 'Release'],
+          ...['-sdk', 'iphonesimulator', '-derivedDataPath', 'build/derived', '-quiet'],
+        ],
+        ios,
+        env,
+      );
+      // Products stay where Xcode puts them: moving them (CONFIGURATION_BUILD_DIR) breaks the
+      // module maps of the pods. Each copy of the app is taken out after its build.
+      const built = join(ios, 'build/derived/Build/Products/Release-iphonesimulator/Kitty.app');
+      rmSync(join(ios, 'build', name), { recursive: true, force: true });
+      cpSync(built, join(ios, 'build', name, 'Kitty.app'), { recursive: true });
+    }
+  } finally {
+    writeFileSync(project, original);
   }
   run('xcrun', ['simctl', 'install', 'booted', join(ios, 'build/first/Kitty.app')], root, env);
 } else {

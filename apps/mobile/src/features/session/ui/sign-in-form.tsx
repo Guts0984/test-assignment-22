@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { env } from '@/shared/config/env';
 import { useServices } from '@/shared/model/services';
 import { Button, Input, Txt } from '@/shared/ui/kit';
 import { errorText, signIn } from '../model/session';
@@ -36,6 +37,9 @@ export function SignInForm({ onDone }: { onDone: () => void }) {
           value={value}
           onChangeText={onChange}
           secureTextEntry={secure}
+          // e2e builds only: iOS offers to save the password in a system sheet outside the app,
+          // which covers the next screen and which UI tests cannot reach. Real builds keep it.
+          {...(secure && env.appEnv === 'e2e' ? { textContentType: 'oneTimeCode' as const } : {})}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType={name === 'email' ? 'email-address' : 'default'}
