@@ -100,9 +100,9 @@ mkdirSync(out, { recursive: true });
 // Deep links must reach one app only, so the flows that use them run before the second copy.
 device.removeSecond();
 device.clearLogs();
-// On iOS, flow 06 (not one of the assignment's e2e flows) and flow 02 (Maestro's addMedia times
-// out on the CI Mac) run on Android only: plan.md A81, A82.
-const all = platform === 'ios' ? ['1', '4', '5', '3'] : ['1', '4', '5', '6', '2', '3'];
+// On iOS, flow 06 (not one of the assignment's e2e flows), flow 02 (Maestro's addMedia times
+// out on the CI Mac) and flow 03 run on Android only: plan.md A81, A82, A83.
+const all = platform === 'ios' ? ['1', '4', '5'] : ['1', '4', '5', '6', '2', '3'];
 const wanted = only.length > 0 ? only : all;
 try {
   for (const id of wanted) {
