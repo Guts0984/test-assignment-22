@@ -88,6 +88,9 @@ jobs:
       - run: pnpm build
       - name: Release build (the e2e variant and its second copy)
         run: pnpm e2e:build:android
+        env:
+          SKIP_INSTALL: '1'
+          E2E_SKIP_INSTALL: '1'
       - run: pnpm stack:loose
       - name: Install Maestro
         run: |
