@@ -227,3 +227,32 @@ describe('catching up', () => {
     expect(new Set(counts).size).toBe(1);
   });
 });
+
+describe('pull', () => {
+  it('sends a new phone no tombstones, and a synced phone the deletion', async () => {
+    const groupId = await group();
+    const kept = createMutation(groupId, data(100));
+    const gone = createMutation(groupId, data(200));
+    expect((await push([kept, gone])).status).toBe(200);
+    const pull = async (cursors: Record<string, number>) =>
+      (await owner.http.post('/sync/pull', { body: { cursors } })).body as {
+        expenses: { id: string; deletedAt: string | null }[];
+        cursors: Record<string, number>;
+      };
+    const before = await pull({});
+    expect(
+      (
+        await push([
+          { id: randomUUID(), groupId, type: 'expense.delete', expenseId: gone.expenseId },
+        ])
+      ).status,
+    ).toBe(200);
+    // A phone that never had the group gets only what exists.
+    expect((await pull({})).expenses.map((e) => e.id)).toEqual([kept.expenseId]);
+    // A phone that synced before gets the tombstone, and only what changed since.
+    const since = await pull(before.cursors);
+    expect(since.expenses.map((e) => [e.id, e.deletedAt !== null])).toEqual([
+      [gone.expenseId, true],
+    ]);
+  });
+});

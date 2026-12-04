@@ -1,13 +1,12 @@
 {
-  "at": "2026-12-04T00:10:39.983Z",
-  "commit": "1b39df1",
+  "at": "2026-12-04T00:23:17.682Z",
+  "commit": "25d41a5",
   "device": {
     "avd": "kitty_pixel7_api35",
     "cores": 4,
     "memKb": 4013936,
     "sdk": 35
   },
-  "golden": 150,
   "rows": [
     {
       "process": 0,
@@ -15,54 +14,32 @@
       "unit": "s",
       "kind": "max",
       "budget": 10,
-      "p50": 22.417433394,
-      "p95": 22.417433394,
-      "result": "FAIL",
+      "p50": 5.550915014999999,
+      "p95": 5.550915014999999,
+      "result": "pass",
       "n": 1
     },
     {
-      "process": 4,
-      "name": "Add expense: balances and who-pays-whom",
+      "process": 10,
+      "name": "Sync server: 200 devices at once (push + pull)",
       "unit": "ms",
       "kind": "max",
-      "budget": 50,
-      "p50": 32.3,
-      "p95": 60.8,
+      "budget": 100,
+      "p50": 1498.3180580000044,
+      "p95": 4076.5254620000014,
       "result": "FAIL",
-      "n": 8
+      "n": 2000
     },
     {
-      "process": 6,
-      "name": "Catch up 500 offline changes: all sent",
-      "unit": "ms",
+      "process": 10,
+      "name": "Sync server: extra SQL statements at 500 vs 1 change",
+      "unit": "statements",
       "kind": "max",
-      "budget": 5000,
-      "p50": 3589,
-      "p95": 4031,
+      "budget": 0,
+      "p50": 0,
+      "p95": 0,
       "result": "pass",
-      "n": 3
-    },
-    {
-      "process": 6,
-      "name": "Catch up: HTTP requests",
-      "unit": "requests",
-      "kind": "max",
-      "budget": 5,
-      "p50": 3,
-      "p95": 3,
-      "result": "pass",
-      "n": 3
-    },
-    {
-      "process": 6,
-      "name": "Catch up: JS FPS (average)",
-      "unit": "fps",
-      "kind": "min",
-      "budget": 50,
-      "p50": 52.26824457593688,
-      "p95": 51.92878338278932,
-      "result": "pass",
-      "n": 3
+      "n": 1
     }
   ]
 }

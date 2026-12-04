@@ -48,14 +48,21 @@ export const pull = (
       const since = JSON.stringify(changed.map((g) => ({ id: g.id, since: cursors[g.id] ?? 0 })));
       const source = Prisma.sql`jsonb_to_recordset(${since}::jsonb) AS c(id uuid, since bigint)`;
       // A device with nothing yet has no use for tombstones.
+      // Per group through its (group_id, version) index. The planner cannot size a JSON
+      // function, so a plain join scanned the whole table for every pull (EXPLAIN ANALYZE:
+      // 157 000 rows read per pull, the server's bottleneck under 200 devices). OFFSET 0 keeps
+      // each lateral subquery a separate index lookup.
       const expenses = await tx.$queryRaw<ExpenseRow[]>`
-        SELECT e.* FROM ${source} JOIN expenses e ON e.group_id = c.id AND e.version > c.since
-         WHERE c.since > 0 OR e.deleted_at IS NULL`;
+        SELECT e.* FROM ${source} CROSS JOIN LATERAL (
+          SELECT * FROM expenses x WHERE x.group_id = c.id AND x.version > c.since
+             AND (c.since > 0 OR x.deleted_at IS NULL) OFFSET 0) e`;
       const settlements = await tx.$queryRaw<SettlementRow[]>`
-        SELECT s.* FROM ${source} JOIN settlements s ON s.group_id = c.id AND s.version > c.since
-         WHERE c.since > 0 OR s.deleted_at IS NULL`;
+        SELECT s.* FROM ${source} CROSS JOIN LATERAL (
+          SELECT * FROM settlements x WHERE x.group_id = c.id AND x.version > c.since
+             AND (c.since > 0 OR x.deleted_at IS NULL) OFFSET 0) s`;
       const history = await tx.$queryRaw<HistoryRow[]>`
-        SELECT h.* FROM ${source} JOIN history h ON h.group_id = c.id AND h.version > c.since
+        SELECT h.* FROM ${source} CROSS JOIN LATERAL (
+          SELECT * FROM history x WHERE x.group_id = c.id AND x.version > c.since OFFSET 0) h
          ORDER BY h.id`;
       return {
         groups: await loadGroups(

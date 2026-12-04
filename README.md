@@ -193,6 +193,18 @@ Tests cover each of these: lane order and no lost task when the lane wakes durin
 tables announced only for committed writes, and lists left alone for outbox-only writes. Each
 test was checked to fail with its protection removed.
 
+**P10 sync server, first step: 5 071 → 1 498 ms p50, 11 534 → 4 077 ms p95 (budget 100 ms, still
+failing).** Found by sampling `docker stats` and `pg_stat_activity` during the run: Postgres used
+~200 % CPU while each api copy used ~30 %, and sessions mostly waited on `LWLock:BufferMapping` and
+`IO:DataFileRead`. `pg_stat_user_tables` then showed 500 million rows read by sequential scans of
+`history` and `expenses`, with no index scans. `EXPLAIN ANALYZE` of the pull query: the planner
+cannot size `jsonb_to_recordset`, so it joined by scanning the whole table (157 000 rows) on every
+pull. Changed: each group's rows are read through its `(group_id, version)` index in a `LATERAL`
+subquery, fenced with `OFFSET 0` (19.5 → 1.8 ms for one group). A new test covers what the rewrite
+must keep: a new phone gets no tombstones, a synced phone gets only the deletion since its cursor.
+Both were checked to fail with the condition removed. Left: Postgres and the two api copies are
+still CPU-bound when 200 pushes and pulls arrive within the same few milliseconds.
+
 **P9 release APK (arm64): 32.2 MB → 16.3 MB (budget 30 MB).** Found by listing the APK
 (`unzip -lv`): the native libraries were stored uncompressed, about 21 MB of the 32. Changed:
 `useLegacyPackaging` in expo-build-properties, so the `.so` files are compressed in the APK and
