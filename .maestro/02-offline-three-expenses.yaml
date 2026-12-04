@@ -12,7 +12,15 @@ appId: ${APP_ID}
 - inputText: Wine
 - tapOn: { id: amount }
 - inputText: '90'
-- hideKeyboard
+# iOS number pads have no key that closes them: tap the screen title instead.
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - hideKeyboard
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - tapOn: 'New expense|Edit expense'
 - scrollUntilVisible: { element: { id: pick-receipt } }
 - tapOn: { id: pick-receipt }
 - runFlow:

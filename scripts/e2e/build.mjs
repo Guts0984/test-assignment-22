@@ -1,7 +1,9 @@
 // Builds the e2e variant: the release config, talking to the server through Toxiproxy, plus
 // the second copy used as the other phone.
 import { execFileSync } from 'node:child_process';
-import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { androidEnv } from '../../infra/emulator/sdk.mjs';
 
@@ -35,8 +37,20 @@ if (platform === 'android') {
   }
 } else if (platform === 'ios') {
   const env = { ...process.env, ...e2e };
-  run('npx', ['expo', 'prebuild', '--platform', 'ios'], app, env);
   const ios = join(app, 'ios');
+  // CI keeps the two built apps keyed by the native fingerprint. While no native code changed,
+  // only the JS bundle is built again and put into them, as Xcode's bundle step would.
+  const cache = process.env.E2E_IOS_CACHE;
+  if (cache && existsSync(join(cache, 'first/Kitty.app'))) {
+    try {
+      repackIos(cache, ios, env);
+      run('xcrun', ['simctl', 'install', 'booted', join(ios, 'build/first/Kitty.app')], root, env);
+      process.exit(0);
+    } catch (error) {
+      process.stdout.write(`build: reusing the cached apps failed, building in full: ${error}\n`);
+    }
+  }
+  run('npx', ['expo', 'prebuild', '--platform', 'ios'], app, env);
   // The bundle id is set in the app's own project, never on the xcodebuild command line: a
   // command-line setting applies to every pod target too, so the second copy would rebuild
   // React Native and all pods from scratch. This way it relinks only the app target.
@@ -69,7 +83,64 @@ if (platform === 'android') {
   } finally {
     writeFileSync(project, original);
   }
+  // The compiler of the very Hermes the apps carry, so a reused app gets matching bytecode.
+  const hermesc = join(ios, 'Pods/hermes-engine/destroot/bin/hermesc');
+  if (cache && existsSync(hermesc)) {
+    rmSync(cache, { recursive: true, force: true });
+    for (const name of ['first', 'second']) {
+      cpSync(join(ios, 'build', name), join(cache, name), { recursive: true });
+    }
+    cpSync(hermesc, join(cache, 'hermesc'));
+  }
   run('xcrun', ['simctl', 'install', 'booted', join(ios, 'build/first/Kitty.app')], root, env);
 } else {
   throw new Error('usage: node scripts/e2e/build.mjs <android|ios>');
+}
+
+/** The JS bundle and assets of the release build, compiled by the cached Hermes compiler. */
+function repackIos(cache, ios, env) {
+  const work = mkdtempSync(join(tmpdir(), 'kitty-ios-'));
+  try {
+    const { main } = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8'));
+    const entry = createRequire(join(app, 'package.json')).resolve(main);
+    const dest = join(work, 'dest');
+    run(
+      'npx',
+      [
+        ...['expo', 'export:embed', '--platform', 'ios', '--dev', 'false', '--reset-cache'],
+        ...['--entry-file', entry, '--bundle-output', join(work, 'main.jsbundle')],
+        ...['--assets-dest', dest, '--minify', 'false'],
+      ],
+      app,
+      env,
+    );
+    const bytecode = join(dest, 'main.jsbundle');
+    run(
+      join(cache, 'hermesc'),
+      [
+        '-emit-binary',
+        '-max-diagnostic-width=80',
+        '-O',
+        '-out',
+        bytecode,
+        join(work, 'main.jsbundle'),
+      ],
+      app,
+      env,
+    );
+    for (const name of ['first', 'second']) {
+      const target = join(ios, 'build', name, 'Kitty.app');
+      rmSync(join(ios, 'build', name), { recursive: true, force: true });
+      cpSync(join(cache, name, 'Kitty.app'), target, { recursive: true });
+      cpSync(dest, target, { recursive: true, force: true });
+      run(
+        'codesign',
+        ['--force', '--sign', '-', '--preserve-metadata=identifier,entitlements,flags', target],
+        app,
+        env,
+      );
+    }
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
 }

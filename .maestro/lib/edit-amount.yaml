@@ -6,6 +6,14 @@ appId: ${APP_ID}
 - tapOn: { id: amount }
 - eraseText: 20
 - inputText: ${AMOUNT}
-- hideKeyboard
+# iOS number pads have no key that closes them: tap the screen title instead.
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - hideKeyboard
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - tapOn: 'New expense|Edit expense'
 - scrollUntilVisible: { element: { id: save-expense } }
 - tapOn: { id: save-expense }

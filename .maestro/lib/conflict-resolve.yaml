@@ -1,8 +1,6 @@
 appId: ${APP_ID_B}
 ---
-- launchApp: { appId: '${APP_ID_B}', stopApp: true }
-- extendedWaitUntil: { visible: 'Trip ${RUN}.*', timeout: 20000 }
-- tapOn: 'Trip ${RUN}.*'
+- runFlow: { file: open-group.yaml, env: { APP_ID: '${APP_ID_B}' } }
 - extendedWaitUntil: { visible: 'Conflict: choose a version', timeout: 60000 }
 - tapOn: 'Hotel.*'
 - assertVisible: 'Current: .*111.*'

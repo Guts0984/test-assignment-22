@@ -3,4 +3,10 @@ appId: ${APP_ID}
 - launchApp: { stopApp: true }
 - extendedWaitUntil: { visible: 'Trip ${RUN}.*', timeout: 20000 }
 - tapOn: 'Trip ${RUN}.*'
+# Right after launch the app syncs and the list can redraw under the tap: tap once more then.
+- extendedWaitUntil: { visible: { id: add-expense }, timeout: 5000, optional: true }
+- runFlow:
+    when: { notVisible: { id: add-expense } }
+    commands:
+      - tapOn: 'Trip ${RUN}.*'
 - extendedWaitUntil: { visible: { id: add-expense }, timeout: 15000 }

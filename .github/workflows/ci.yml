@@ -141,8 +141,27 @@ jobs:
             jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl boot "$id"
           xcrun simctl bootstatus "$id"
+      # The built apps are kept while no native code changes: a commit that changes only JS
+      # rebuilds the JS bundle in about a minute instead of the whole app in about half an hour.
+      - name: Native fingerprint of the app
+        id: native
+        working-directory: apps/mobile
+        run: echo "hash=$(npx @expo/fingerprint fingerprint:generate --platform ios | jq -r .hash)" >> "$GITHUB_OUTPUT"
+      - id: apps
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/ios-e2e-apps
+          key: ios-e2e-apps-${{ steps.native.outputs.hash }}-${{ hashFiles('scripts/e2e/build.mjs') }}
       - name: Release build for the simulator, with its second copy
         run: pnpm e2e:build:ios
+        env:
+          E2E_IOS_CACHE: ${{ runner.temp }}/ios-e2e-apps
+      # Saved at once, not at the end of the job: a failing flow must not cost the next run a build.
+      - if: steps.apps.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/ios-e2e-apps
+          key: ${{ steps.apps.outputs.cache-primary-key }}
       - name: Install Maestro
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
