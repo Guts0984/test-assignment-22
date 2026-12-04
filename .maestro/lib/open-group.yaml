@@ -1,6 +1,6 @@
 appId: ${APP_ID}
 ---
 - launchApp: { stopApp: true }
-- extendedWaitUntil: { visible: 'Trip ${RUN}', timeout: 20000 }
-- tapOn: 'Trip ${RUN}'
+- extendedWaitUntil: { visible: 'Trip ${RUN}.*', timeout: 20000 }
+- tapOn: 'Trip ${RUN}.*'
 - extendedWaitUntil: { visible: { id: add-expense }, timeout: 15000 }

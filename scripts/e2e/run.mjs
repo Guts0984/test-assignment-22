@@ -1,7 +1,8 @@
 // pnpm e2e:android | e2e:ios [flow numbers]. Needs `pnpm stack:loose` (or the native stack)
 // and an installed e2e build (pnpm e2e:build:android) on a booted emulator or simulator.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { createWorld } from './fixtures.mjs';
 import { createDevice } from './device.mjs';
@@ -103,7 +104,15 @@ const wanted = only.length > 0 ? only : ['1', '4', '5', '6', '2', '3'];
 try {
   for (const id of wanted) {
     process.stdout.write(`\n=== flow ${id}\n`);
-    await flows[id]();
+    try {
+      await flows[id]();
+    } catch (error) {
+      // Uploaded with the Maestro results: what the app logged before the flow failed.
+      const logs = join(homedir(), '.maestro', 'tests');
+      mkdirSync(logs, { recursive: true });
+      writeFileSync(join(logs, `device-flow-${id}.log`), device.appLog());
+      throw error;
+    }
   }
 } finally {
   await fetch(`${toxiproxy}/proxies/edge`, {

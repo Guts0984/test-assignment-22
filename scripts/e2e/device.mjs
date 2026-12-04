@@ -23,6 +23,8 @@ const android = (root) => {
       adb('shell', 'cmd', 'uimode', 'night', on ? 'yes' : 'no');
     },
     clearLogs: () => adb('logcat', '-c'),
+    /** The app's own log lines and crashes, for the CI artifact of a failed flow. */
+    appLog: () => adb('logcat', '-d', '-v', 'time', '-s', 'ReactNativeJS:V', 'AndroidRuntime:E'),
     assertNoSecretsInLogs: () => {
       const log = adb('logcat', '-d');
       // JSON Web Tokens and the passwords the fixtures generate.
@@ -51,6 +53,19 @@ const ios = (root) => {
       simctl('ui', 'booted', 'appearance', on ? 'dark' : 'light');
     },
     clearLogs: () => undefined,
+    appLog: () =>
+      simctl(
+        'spawn',
+        'booted',
+        'log',
+        'show',
+        '--last',
+        '15m',
+        '--style',
+        'compact',
+        '--predicate',
+        'process == "Kitty"',
+      ),
     assertNoSecretsInLogs: () => {
       const log = simctl('spawn', 'booted', 'log', 'show', '--last', '30m', '--style', 'compact');
       if (/eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}|E2e-[0-9a-f]{16}/.test(log)) {

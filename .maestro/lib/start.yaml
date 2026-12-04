@@ -2,4 +2,4 @@ appId: ${APP_ID}
 ---
 - launchApp: { clearState: true, permissions: { all: allow } }
 - runFlow: sign-in.yaml
-- extendedWaitUntil: { visible: 'Trip ${RUN}', timeout: 20000 }
+- extendedWaitUntil: { visible: 'Trip ${RUN}.*', timeout: 20000 }

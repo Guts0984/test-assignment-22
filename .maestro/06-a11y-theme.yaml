@@ -6,9 +6,9 @@ appId: ${APP_ID}
 - scrollUntilVisible: { element: { id: submit } }
 - scrollUntilVisible: { element: { id: email }, direction: UP }
 - runFlow: lib/sign-in.yaml
-- extendedWaitUntil: { visible: 'Trip ${RUN}', timeout: 20000 }
+- extendedWaitUntil: { visible: 'Trip ${RUN}.*', timeout: 20000 }
 - takeScreenshot: a11y-groups
-- tapOn: 'Trip ${RUN}'
+- tapOn: 'Trip ${RUN}.*'
 - extendedWaitUntil: { visible: { id: tab-balances }, timeout: 15000 }
 - takeScreenshot: a11y-group
 - scrollUntilVisible: { element: { id: add-expense } }
