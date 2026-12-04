@@ -5,7 +5,7 @@ import { getExpense } from '@/entities/expense';
 import { getGroup, listMembers, memberName } from '@/entities/group';
 import { queueReceipt, ReceiptPicker, processUploads } from '@/features/attach-receipt';
 import { emptyForm, ExpenseFormView, formFromData, saveExpense } from '@/features/save-expense';
-import { useLocalQuery, useServices, useUser } from '@/shared/model/services';
+import { useDropLocalQuery, useLocalQuery, useServices, useUser } from '@/shared/model/services';
 import { Button, Screen, Txt } from '@/shared/ui/kit';
 
 const today = (now: Date): string =>
@@ -17,10 +17,12 @@ export function ExpenseEditPage({ groupId, expenseId }: { groupId: string; expen
   const router = useRouter();
   const services = useServices();
   const userId = useUser()?.userId ?? '';
+  const dropQuery = useDropLocalQuery();
   const [photo, setPhoto] = useState<string>();
   const [deleted, setDeleted] = useState(false);
   // The form keeps what the person saw when it opened, so only their changes are sent.
-  const initial = useLocalQuery(['form', groupId, expenseId ?? 'new'], async (db) => {
+  const formKey = ['form', groupId, expenseId ?? 'new'];
+  const initial = useLocalQuery(formKey, async (db) => {
     const group = await getGroup(db, userId, groupId);
     const members = await listMembers(db, groupId);
     const expense = expenseId ? await getExpense(db, expenseId) : null;
@@ -68,6 +70,8 @@ export function ExpenseEditPage({ groupId, expenseId }: { groupId: string; expen
       });
       void processUploads(services);
     }
+    // The form is closing: the refresh after this save has no reason to read it again.
+    dropQuery(formKey);
     router.back();
   };
 

@@ -78,9 +78,12 @@ services:
           '-e',
           "fetch('http://127.0.0.1:${RATES_PORT:-4001}/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
         ]
-      interval: 3s
+      # Each probe starts a Node process: often while starting, rarely after (CPU under load).
+      start_period: 90s
+      start_interval: 1s
+      interval: 30s
       timeout: 3s
-      retries: 20
+      retries: 3
 
   push:
     build:
@@ -100,9 +103,12 @@ services:
           '-e',
           "fetch('http://127.0.0.1:${PUSH_PORT:-4002}/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
         ]
-      interval: 3s
+      # Each probe starts a Node process: often while starting, rarely after (CPU under load).
+      start_period: 90s
+      start_interval: 1s
+      interval: 30s
       timeout: 3s
-      retries: 20
+      retries: 3
 
   api:
     build:
@@ -129,9 +135,12 @@ services:
           '-e',
           "fetch('http://127.0.0.1:${API_PORT:-3000}/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
         ]
-      interval: 3s
+      # Each probe starts a Node process: often while starting, rarely after (CPU under load).
+      start_period: 90s
+      start_interval: 1s
+      interval: 30s
       timeout: 3s
-      retries: 30
+      retries: 3
 
   nginx:
     image: nginx:1.28-alpine

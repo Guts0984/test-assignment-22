@@ -32,6 +32,7 @@ export const createSyncController = (deps: {
   engine: () => Promise<EngineDeps | undefined>;
   onSynced: (revoked: readonly string[]) => Promise<void>;
   retryMs?: readonly number[];
+  refreshWaitMs?: number;
 }) => {
   // The first retry is quick: right after the OS reports the network back, the first attempt can
   // still fail while the new network settles.
@@ -41,6 +42,7 @@ export const createSyncController = (deps: {
   let failures = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
+  let deferred: ReturnType<typeof setTimeout> | undefined;
 
   const set = (next: SyncStatus): void => {
     status = next;
@@ -70,8 +72,23 @@ export const createSyncController = (deps: {
     if (!stopped) timer = setTimeout(() => void request(), delay);
   };
 
+  const runDeferred = (): void => {
+    if (deferred === undefined) return;
+    clearTimeout(deferred);
+    deferred = undefined;
+    void request();
+  };
+
   return {
     request,
+    /**
+     * A local write the screen is about to show: sync once the screen has read it again
+     * (refreshed), so the sync's own SQL does not delay that read. The timer is the backstop.
+     */
+    requestAfterRefresh: (): void => {
+      if (deferred === undefined) deferred = setTimeout(runDeferred, deps.refreshWaitMs ?? 1_000);
+    },
+    refreshed: runDeferred,
     /** The network is back: retry on the quick schedule again, starting now. */
     networkBack: (): Promise<void> => {
       failures = 0;
@@ -88,6 +105,8 @@ export const createSyncController = (deps: {
     stop: (): void => {
       stopped = true;
       clearTimeout(timer);
+      clearTimeout(deferred);
+      deferred = undefined;
       set('idle');
     },
   };

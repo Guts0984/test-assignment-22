@@ -12,10 +12,10 @@ export const saveExpense = async (
   const deps = { db: services.db, now: services.now, newId: services.newId };
   if (!input.expenseId) {
     const expenseId = await addExpense(deps, input.groupId, input.data);
-    void services.sync.request();
+    services.sync.requestAfterRefresh();
     return { expenseId, outcome: 'saved' };
   }
   const outcome = await editExpense(deps, input.expenseId, input.data);
-  if (outcome === 'saved') void services.sync.request();
+  if (outcome === 'saved') services.sync.requestAfterRefresh();
   return { expenseId: input.expenseId, outcome: outcome === 'deleted' ? 'deleted' : 'saved' };
 };

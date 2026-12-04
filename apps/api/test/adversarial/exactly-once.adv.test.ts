@@ -199,7 +199,8 @@ describe('catching up', () => {
       counts.push(Number(reply.headers['x-query-count']));
       await assertMoney(a.core.db, groupId);
     }
-    expect(counts[0]).toBeGreaterThan(5);
+    // BEGIN, the group locks, one read, one write, COMMIT.
+    expect(counts[0]).toBe(5);
     expect(new Set(counts).size).toBe(1);
   });
 

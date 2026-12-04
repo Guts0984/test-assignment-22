@@ -44,3 +44,47 @@ describe('sync retries', () => {
     sync.stop();
   });
 });
+
+describe('sync after a local write', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const counting = () => {
+    let runs = 0;
+    const sync = createSyncController({
+      engine: async () => {
+        runs += 1;
+        return undefined;
+      },
+      onSynced: async () => undefined,
+      refreshWaitMs: 1_000,
+    });
+    return { sync, runs: () => runs };
+  };
+
+  it('waits for the screen refresh, then syncs once', async () => {
+    const { sync, runs } = counting();
+    sync.requestAfterRefresh();
+    sync.requestAfterRefresh();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(runs()).toBe(0);
+    sync.refreshed();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(runs()).toBe(1);
+    // The backstop timer is gone, and a refresh with nothing deferred starts nothing.
+    sync.refreshed();
+    await jest.advanceTimersByTimeAsync(2_000);
+    expect(runs()).toBe(1);
+    sync.stop();
+  });
+
+  it('syncs anyway when no refresh comes', async () => {
+    const { sync, runs } = counting();
+    sync.requestAfterRefresh();
+    await jest.advanceTimersByTimeAsync(999);
+    expect(runs()).toBe(0);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(runs()).toBe(1);
+    sync.stop();
+  });
+});

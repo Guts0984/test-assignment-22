@@ -50,7 +50,10 @@ function Navigation({ services }: { services: Services }) {
   const client = useQueryClient();
   const colors = useColors();
 
-  useEffect(() => services.db.subscribe(createRefresher(client)), [services, client]);
+  useEffect(
+    () => services.db.subscribe(createRefresher(client, services.sync.refreshed)),
+    [services, client],
+  );
   useEffect(() => startTriggers(services, env.wsUrl), [services]);
   useEffect(
     () =>

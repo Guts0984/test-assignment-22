@@ -206,6 +206,40 @@ Both were checked to fail with the condition removed. Left, measured the same wa
 now mostly waits on the api ("idle in transaction"), and each api copy runs its ~30 Prisma round
 trips per sync on one Node thread; that is the next bottleneck.
 
+**P10 sync server, second step: 3 030 → 1 824 ms p50, 10 483 → 5 292 ms p95 (budget 100 ms, still
+failing).** Measured back to back on the same machine state, the old images first (this baseline is
+slower than the 1 498 ms after the first step: the laptop was busier). The first step's sampling
+left each push at 22 SQL round trips through Prisma while holding the group locks. Changed:
+- The sync path runs on plain `pg` with named prepared statements, on the same pool as Prisma,
+  keeping the statement counter.
+- A push is 5 statements for any batch: BEGIN, the group locks, one read that returns every row the
+  batch needs as JSON, one statement whose data-modifying CTEs write all tables and the idempotency
+  records, COMMIT. The ledger is written over in place (changed entries updated, gone ones deleted),
+  so no key is touched twice in that statement; the deferred balance triggers still check at commit.
+- The push reply's snapshot is built from the batch in memory; it is read back only when a rate was
+  fixed after the commit or the batch created a group.
+- A pull is one statement with no transaction (one statement reads one snapshot), with the JSON
+  built by Postgres.
+- The push job is enqueued without awaiting Redis on the request path (the reconciler covers a lost
+  enqueue); the worker's fan-out is three statements for any number of events instead of several per
+  event and device; the Node health checks probe every second while starting, then every 30 s.
+The statement-count test now pins 5 statements for 1, 10, 100 and 500 changes; the worker's
+grouping-window test was checked to fail with the window condition removed. Left: 200 devices at
+once on 4 CPUs still queue on the two api processes and Postgres; 100 ms is not reached on this
+machine.
+
+**P4 add expense: 32–37 → 36.6 ms p50, 46–61 → 44.3 ms p95 (budget 50 ms, passes).** Found with the
+perf build's slow-statement log: the balances read that ends the measurement waited behind the
+sync's SQL and behind the 5 000-row list read on the same SQLite connection. Changed, as one commit:
+- Saving an expense asks for a sync after the screen's small queries have read again, not at once
+  (a 1 s timer backs it up).
+- The closing form's query is dropped before navigating back, so the refresh does not read it.
+- The whole-group lists refresh 100 ms after the small queries, so a screen's follow-up reads go
+  first. With only the first two changes it was 28.5 ms p50 but 50.8 ms p95: every other save still
+  met the list read.
+Tests cover the deferred sync (after the refresh, once, and by the timer when no refresh comes) and
+the order and delay of the refresh; each was checked to fail with its change removed.
+
 **P9 release APK (arm64): 32.2 MB → 16.3 MB (budget 30 MB).** Found by listing the APK
 (`unzip -lv`): the native libraries were stored uncompressed, about 21 MB of the 32. Changed:
 `useLegacyPackaging` in expo-build-properties, so the `.so` files are compressed in the APK and

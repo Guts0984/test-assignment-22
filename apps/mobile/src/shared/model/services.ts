@@ -1,6 +1,6 @@
 // What screens and features may use. Built once in the app layer, faked in tests.
 import { createContext, useContext, useSyncExternalStore } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '../api/session';
 import type { AppDb } from '../db/port';
 import type { SecretStore } from '../secure/store';
@@ -91,4 +91,10 @@ export const useSyncStatus = () => {
 export const useLocalQuery = <T>(key: readonly unknown[], read: (db: AppDb) => Promise<T>) => {
   const { db } = useServices();
   return useQuery({ queryKey: key, queryFn: () => read(db) });
+};
+
+/** Forgets a local query, for a screen that is closing: no write reads it again meanwhile. */
+export const useDropLocalQuery = () => {
+  const client = useQueryClient();
+  return (key: readonly unknown[]): void => client.removeQueries({ queryKey: key, exact: true });
 };

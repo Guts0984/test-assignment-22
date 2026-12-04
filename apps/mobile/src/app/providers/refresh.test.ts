@@ -55,16 +55,41 @@ describe('refresh after a local write', () => {
     const { client, order, all } = setup();
     await settle(client);
     order.length = 0;
-    createRefresher(client)(all);
+    createRefresher(client, undefined, 0)(all);
     await settle(client);
     expect(order).toEqual(['group', 'expenses']);
+  });
+
+  it('reports when the small queries have read, before the whole-group lists', async () => {
+    const { client, order, all } = setup();
+    await settle(client);
+    order.length = 0;
+    createRefresher(client, () => order.push('small done'), 0)(all);
+    await settle(client);
+    expect(order).toEqual(['group', 'small done', 'expenses']);
+  });
+
+  it('lets reads issued right after the small queries go before the whole-group lists', async () => {
+    jest.useFakeTimers();
+    try {
+      const { client, order, all } = setup();
+      await jest.advanceTimersByTimeAsync(0);
+      order.length = 0;
+      createRefresher(client, () => order.push('small done'))(all);
+      await jest.advanceTimersByTimeAsync(99);
+      expect(order).toEqual(['group', 'small done']);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(order).toEqual(['group', 'small done', 'expenses']);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('runs exactly one more refresh for writes during one, and ends on the last state', async () => {
     const { client, order, state, all } = setup();
     await settle(client);
     order.length = 0;
-    const refresh = createRefresher(client);
+    const refresh = createRefresher(client, undefined, 0);
     state.bigGate = gate();
     state.value = 1;
     refresh(all);
@@ -88,7 +113,7 @@ describe('refresh after a local write', () => {
     const { client, order } = setup();
     await settle(client);
     order.length = 0;
-    const refresh = createRefresher(client);
+    const refresh = createRefresher(client, undefined, 0);
     refresh(new Set(['outbox']));
     await settle(client);
     expect(order).toEqual(['group']);

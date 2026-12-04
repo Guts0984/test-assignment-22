@@ -1,7 +1,7 @@
 // Everything with side effects, built once and injected. Tests replace the clock.
 import { Global, Module, type DynamicModule } from '@nestjs/common';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { createDb, type Db } from '@kitty/db/client';
+import { openDatabase, type Db, type Sql } from '@kitty/db/client';
 import { httpRate, type RateLookup } from '@kitty/db/seed/seed';
 import { createStorage, type Storage } from '@kitty/db/storage';
 import Redis from 'ioredis';
@@ -20,6 +20,8 @@ export const CORE = Symbol('core');
 export type Core = {
   readonly env: Env;
   readonly db: Db;
+  /** Plain pg on the same pool, for the sync path. */
+  readonly sql: Sql;
   readonly redis: Redis;
   readonly now: () => Date;
   readonly logger: Logger;
@@ -42,7 +44,7 @@ export const createCore = (env: Env, overrides: CoreOverrides = {}): Core => {
   const now = overrides.now ?? (() => new Date());
   const logger = overrides.logger ?? createLogger(env.LOG_LEVEL);
   const queries = new AsyncLocalStorage<{ count: number }>();
-  const db = createDb(env.DATABASE_URL, {
+  const { db, sql } = openDatabase(env.DATABASE_URL, {
     onQuery: () => {
       const store = queries.getStore();
       if (store) store.count += 1;
@@ -68,6 +70,7 @@ export const createCore = (env: Env, overrides: CoreOverrides = {}): Core => {
   return {
     env,
     db,
+    sql,
     redis,
     now,
     logger,
