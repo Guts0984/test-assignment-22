@@ -1,5 +1,7 @@
 // The few things Maestro cannot do itself, per platform.
 import { execFileSync } from 'node:child_process';
+import { closeSync, mkdtempSync, openSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { androidEnv } from '../../infra/emulator/sdk.mjs';
 
@@ -66,10 +68,38 @@ const ios = (root) => {
         '--predicate',
         'process == "Kitty"',
       ),
+    // The whole simulator log of a run is hundreds of MB, too big for a Node string: it goes to a
+    // file and grep searches it there.
     assertNoSecretsInLogs: () => {
-      const log = simctl('spawn', 'booted', 'log', 'show', '--last', '30m', '--style', 'compact');
-      if (/eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}|E2e-[0-9a-f]{16}/.test(log)) {
-        throw new Error('a token or password is in the simulator log');
+      const dir = mkdtempSync(join(tmpdir(), 'kitty-simlog-'));
+      const file = join(dir, 'sim.log');
+      const fd = openSync(file, 'w');
+      try {
+        execFileSync(
+          'xcrun',
+          ['simctl', 'spawn', 'booted', 'log', 'show', '--last', '30m', '--style', 'compact'],
+          {
+            stdio: ['ignore', fd, 'ignore'],
+          },
+        );
+      } finally {
+        closeSync(fd);
+      }
+      try {
+        if (statSync(file).size === 0) throw new Error('the simulator log is empty');
+        const pattern =
+          'eyJ[A-Za-z0-9_-]{10,}[.][A-Za-z0-9_-]{10,}[.][A-Za-z0-9_-]{10,}|E2e-[0-9a-f]{16}';
+        let found = false;
+        try {
+          execFileSync('grep', ['-Eq', pattern, file], { stdio: 'ignore' });
+          found = true;
+        } catch (error) {
+          if (error.status !== 1) throw error;
+        }
+        if (found) throw new Error('a token or password is in the simulator log');
+        process.stdout.write('ok  no token or password in the simulator log\n');
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
       }
     },
   };
