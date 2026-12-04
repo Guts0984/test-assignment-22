@@ -11,12 +11,13 @@ appId: ${APP_ID}
 - tapOn: 'Trip ${RUN}.*'
 - extendedWaitUntil: { visible: { id: tab-balances }, timeout: 15000 }
 - takeScreenshot: a11y-group
-- scrollUntilVisible: { element: { id: add-expense } }
+- scrollUntilVisible: { element: { id: add-expense }, timeout: 90000 }
 - tapOn: { id: add-expense }
 - takeScreenshot: a11y-form
-- scrollUntilVisible: { element: { id: save-expense } }
+# The form is long at the largest text size, and each swipe takes seconds on the CI Mac.
+- scrollUntilVisible: { element: { id: save-expense }, timeout: 90000 }
 - takeScreenshot: a11y-form-end
 - back
-- scrollUntilVisible: { element: { id: tab-balances }, direction: UP }
+- scrollUntilVisible: { element: { id: tab-balances }, direction: UP, timeout: 90000 }
 - tapOn: { id: tab-balances }
 - takeScreenshot: a11y-balances

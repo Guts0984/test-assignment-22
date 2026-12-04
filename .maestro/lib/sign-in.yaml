@@ -7,3 +7,10 @@ appId: ${APP_ID}
 - inputText: ${PASSWORD}
 - hideKeyboard
 - tapOn: { id: submit }
+# A phone that has only just started can be offline for a moment, as the CI emulator is
+# right after boot: the person taps Sign in again once the app says so.
+- extendedWaitUntil: { notVisible: { id: submit }, timeout: 15000, optional: true }
+- runFlow:
+    when: { visible: 'No connection.*' }
+    commands:
+      - tapOn: { id: submit }
