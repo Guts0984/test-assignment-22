@@ -42,14 +42,15 @@ if (platform === 'android') {
   // React Native and all pods from scratch. This way it relinks only the app target.
   const project = join(ios, 'Kitty.xcodeproj/project.pbxproj');
   const original = readFileSync(project, 'utf8');
-  const setting = 'PRODUCT_BUNDLE_IDENTIFIER = "dev.kitty.app";';
-  if (!original.includes(setting)) throw new Error(`build: ${setting} not found in ${project}`);
+  // Quoted as prebuild writes it, unquoted once CocoaPods has rewritten the project.
+  const setting = /PRODUCT_BUNDLE_IDENTIFIER = "?dev\.kitty\.app"?;/g;
+  if (!original.match(setting)) throw new Error(`build: the app's bundle id is not in ${project}`);
   try {
     for (const [name, id] of [
       ['first', 'dev.kitty.app'],
       ['second', 'dev.kitty.app.b'],
     ]) {
-      writeFileSync(project, original.replaceAll(setting, `PRODUCT_BUNDLE_IDENTIFIER = "${id}";`));
+      writeFileSync(project, original.replace(setting, `PRODUCT_BUNDLE_IDENTIFIER = "${id}";`));
       run(
         'xcodebuild',
         [
