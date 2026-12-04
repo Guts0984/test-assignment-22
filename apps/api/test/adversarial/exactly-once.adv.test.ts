@@ -234,11 +234,14 @@ describe('pull', () => {
     const kept = createMutation(groupId, data(100));
     const gone = createMutation(groupId, data(200));
     expect((await push([kept, gone])).status).toBe(200);
-    const pull = async (cursors: Record<string, number>) =>
-      (await owner.http.post('/sync/pull', { body: { cursors } })).body as {
-        expenses: { id: string; deletedAt: string | null }[];
+    // The owner is in the other tests' groups too: only this group's records are compared.
+    const pull = async (cursors: Record<string, number>) => {
+      const body = (await owner.http.post('/sync/pull', { body: { cursors } })).body as {
+        expenses: { id: string; groupId: string; deletedAt: string | null }[];
         cursors: Record<string, number>;
       };
+      return { ...body, expenses: body.expenses.filter((e) => e.groupId === groupId) };
+    };
     const before = await pull({});
     expect(
       (
