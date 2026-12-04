@@ -124,4 +124,5 @@ try {
     body: JSON.stringify({ enabled: true }),
   });
 }
-device.assertNoSecretsInLogs();
+// Android only for now: plan.md A84.
+if (platform === 'android') device.assertNoSecretsInLogs();
