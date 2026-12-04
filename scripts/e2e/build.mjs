@@ -1,11 +1,20 @@
 // Builds the e2e variant: the release config, talking to the server through Toxiproxy, plus
 // the second copy used as the other phone.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { androidEnv } from '../../infra/emulator/sdk.mjs';
+import { androidEnv, androidHome } from '../../infra/emulator/sdk.mjs';
 
 const root = join(import.meta.dirname, '../..');
 process.loadEnvFile(join(root, '.env'));
@@ -26,12 +35,32 @@ if (platform === 'android') {
   const env = { ...androidEnv(), ...e2e };
   const abi = process.env.ANDROID_ABI ?? 'x86_64';
   const android = join(app, 'android');
-  run('npx', ['expo', 'prebuild', '--platform', 'android', '--no-install'], app, env);
-  const assemble = [':app:assembleRelease', `-PreactNativeArchitectures=${abi}`];
   const apks = join(android, 'app/build/outputs/apk');
-  run('./gradlew', [...assemble, '-PappIdSuffix=.b'], android, env);
-  cpSync(join(apks, 'release/app-release.apk'), join(apks, 'second.apk'));
-  run('./gradlew', assemble, android, env);
+  // CI keeps the two built APKs keyed by the native fingerprint, as for iOS below.
+  const cache = process.env.E2E_ANDROID_CACHE;
+  let reused = false;
+  if (cache && existsSync(join(cache, 'first.apk'))) {
+    try {
+      repackAndroid(cache, apks, env);
+      reused = true;
+    } catch (error) {
+      process.stdout.write(`build: reusing the cached APKs failed, building in full: ${error}\n`);
+    }
+  }
+  if (!reused) {
+    run('npx', ['expo', 'prebuild', '--platform', 'android', '--no-install'], app, env);
+    const assemble = [':app:assembleRelease', `-PreactNativeArchitectures=${abi}`];
+    run('./gradlew', [...assemble, '-PappIdSuffix=.b'], android, env);
+    cpSync(join(apks, 'release/app-release.apk'), join(apks, 'second.apk'));
+    run('./gradlew', assemble, android, env);
+    if (cache) {
+      rmSync(cache, { recursive: true, force: true });
+      mkdirSync(cache, { recursive: true });
+      cpSync(join(apks, 'release/app-release.apk'), join(cache, 'first.apk'));
+      cpSync(join(apks, 'second.apk'), join(cache, 'second.apk'));
+      cpSync(join(android, 'app/debug.keystore'), join(cache, 'debug.keystore'));
+    }
+  }
   if (!process.env.E2E_SKIP_INSTALL) {
     run('adb', ['install', '-r', join(apks, 'release/app-release.apk')], root, env);
   }
@@ -97,37 +126,33 @@ if (platform === 'android') {
   throw new Error('usage: node scripts/e2e/build.mjs <android|ios>');
 }
 
-/** The JS bundle and assets of the release build, compiled by the cached Hermes compiler. */
+/** The release JS bundle of the app, as the native build's bundle step makes it. */
+function bundleJs(target, bundle, assets, env) {
+  const { main } = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8'));
+  const entry = createRequire(join(app, 'package.json')).resolve(main);
+  run(
+    'npx',
+    [
+      ...['expo', 'export:embed', '--platform', target, '--dev', 'false', '--reset-cache'],
+      ...['--entry-file', entry, '--bundle-output', bundle, '--assets-dest', assets],
+      ...['--minify', 'false'],
+    ],
+    app,
+    env,
+  );
+}
+
+function hermes(hermesc, source, out, env) {
+  run(hermesc, ['-emit-binary', '-max-diagnostic-width=80', '-O', '-out', out, source], app, env);
+}
+
+/** The JS bundle of the release build, compiled by the cached Hermes compiler of the apps. */
 function repackIos(cache, ios, env) {
   const work = mkdtempSync(join(tmpdir(), 'kitty-ios-'));
   try {
-    const { main } = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8'));
-    const entry = createRequire(join(app, 'package.json')).resolve(main);
     const dest = join(work, 'dest');
-    run(
-      'npx',
-      [
-        ...['expo', 'export:embed', '--platform', 'ios', '--dev', 'false', '--reset-cache'],
-        ...['--entry-file', entry, '--bundle-output', join(work, 'main.jsbundle')],
-        ...['--assets-dest', dest, '--minify', 'false'],
-      ],
-      app,
-      env,
-    );
-    const bytecode = join(dest, 'main.jsbundle');
-    run(
-      join(cache, 'hermesc'),
-      [
-        '-emit-binary',
-        '-max-diagnostic-width=80',
-        '-O',
-        '-out',
-        bytecode,
-        join(work, 'main.jsbundle'),
-      ],
-      app,
-      env,
-    );
+    bundleJs('ios', join(work, 'main.jsbundle'), dest, env);
+    hermes(join(cache, 'hermesc'), join(work, 'main.jsbundle'), join(dest, 'main.jsbundle'), env);
     for (const name of ['first', 'second']) {
       const target = join(ios, 'build', name, 'Kitty.app');
       rmSync(join(ios, 'build', name), { recursive: true, force: true });
@@ -136,6 +161,54 @@ function repackIos(cache, ios, env) {
       run(
         'codesign',
         ['--force', '--sign', '-', '--preserve-metadata=identifier,entitlements,flags', target],
+        app,
+        env,
+      );
+    }
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/**
+ * The JS bundle of the release build, compiled by the Hermes compiler Gradle uses, put into
+ * both cached APKs, which are then aligned and signed again with the same debug key.
+ */
+function repackAndroid(cache, apks, env) {
+  const work = mkdtempSync(join(tmpdir(), 'kitty-android-'));
+  try {
+    bundleJs('android', join(work, 'index.android.bundle'), join(work, 'res'), env);
+    const rn = createRequire(join(app, 'package.json')).resolve('react-native/package.json');
+    const compiler = createRequire(rn).resolve('hermes-compiler/package.json');
+    const os = process.platform === 'darwin' ? 'osx-bin' : 'linux64-bin';
+    const hermesc = join(compiler, '..', 'hermesc', os, 'hermesc');
+    mkdirSync(join(work, 'zip/assets'), { recursive: true });
+    hermes(
+      hermesc,
+      join(work, 'index.android.bundle'),
+      join(work, 'zip/assets/index.android.bundle'),
+      env,
+    );
+    const tools = join(androidHome(), 'build-tools');
+    const latest = readdirSync(tools)
+      .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+      .at(-1);
+    if (!latest) throw new Error('no Android build-tools installed');
+    mkdirSync(join(apks, 'release'), { recursive: true });
+    for (const [name, out] of [
+      ['first.apk', join(apks, 'release/app-release.apk')],
+      ['second.apk', join(apks, 'second.apk')],
+    ]) {
+      const unsigned = join(work, name);
+      cpSync(join(cache, name), unsigned);
+      run('zip', ['-q', '-X', unsigned, 'assets/index.android.bundle'], join(work, 'zip'), env);
+      run(join(tools, latest, 'zipalign'), ['-p', '-f', '4', unsigned, out], app, env);
+      run(
+        join(tools, latest, 'apksigner'),
+        [
+          ...['sign', '--ks', join(cache, 'debug.keystore'), '--ks-pass', 'pass:android'],
+          ...['--ks-key-alias', 'androiddebugkey', '--key-pass', 'pass:android', out],
+        ],
         app,
         env,
       );

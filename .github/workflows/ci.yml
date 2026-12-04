@@ -86,11 +86,29 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm env:init
       - run: pnpm build
+      # As for iOS: the built APKs are kept while no native code changes. Images are part of
+      # the key too, because Android compiles them into the APK's resources.
+      - name: Native fingerprint of the app
+        id: native
+        working-directory: apps/mobile
+        run: echo "hash=$(npx @expo/fingerprint fingerprint:generate --platform android | jq -r .hash)" >> "$GITHUB_OUTPUT"
+      - id: apks
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/android-e2e-apks
+          # v1: bump when scripts/e2e/build.mjs changes how the APKs are built.
+          key: android-e2e-apks-${{ steps.native.outputs.hash }}-v1-${{ hashFiles('apps/mobile/assets/**', 'apps/mobile/src/**/*.png', 'apps/mobile/src/**/*.jpg') }}
       - name: Release build (the e2e variant and its second copy)
         run: pnpm e2e:build:android
         env:
           SKIP_INSTALL: '1'
           E2E_SKIP_INSTALL: '1'
+          E2E_ANDROID_CACHE: ${{ runner.temp }}/android-e2e-apks
+      - if: steps.apks.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/android-e2e-apks
+          key: ${{ steps.apks.outputs.cache-primary-key }}
       - run: pnpm stack:loose
       - name: Install Maestro
         run: |
@@ -151,7 +169,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/ios-e2e-apps
-          key: ios-e2e-apps-${{ steps.native.outputs.hash }}-${{ hashFiles('scripts/e2e/build.mjs') }}
+          # v1: bump when scripts/e2e/build.mjs changes how the apps are built.
+          key: ios-e2e-apps-${{ steps.native.outputs.hash }}-v1
+          restore-keys: ios-e2e-apps-${{ steps.native.outputs.hash }}-
       - name: Release build for the simulator, with its second copy
         run: pnpm e2e:build:ios
         env:
