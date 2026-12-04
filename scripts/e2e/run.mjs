@@ -100,7 +100,10 @@ mkdirSync(out, { recursive: true });
 // Deep links must reach one app only, so the flows that use them run before the second copy.
 device.removeSecond();
 device.clearLogs();
-const wanted = only.length > 0 ? only : ['1', '4', '5', '6', '2', '3'];
+// Flow 06 (320 pt, largest text, dark theme) is not one of the assignment's e2e flows; it runs
+// on Android only (plan.md Deviations).
+const all = platform === 'ios' ? ['1', '4', '5', '2', '3'] : ['1', '4', '5', '6', '2', '3'];
+const wanted = only.length > 0 ? only : all;
 try {
   for (const id of wanted) {
     process.stdout.write(`\n=== flow ${id}\n`);
