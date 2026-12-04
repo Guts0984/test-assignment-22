@@ -719,7 +719,7 @@ Every commit: `pnpm verify` green locally (typecheck, lint, openapi:check from B
   - [ ] P10 next: Postgres now mostly waits on the api ("idle in transaction" 354 vs CPU 79 samples; api copies ~65 % CPU each, one Node thread each). The cost is ~30 Prisma round trips per sync on one thread per copy. Next: fewer round trips (one load statement, one write statement, snapshot from the batch instead of re-reading, pull without an interactive transaction) and/or several Node workers per api copy.
   - [ ] P5 next: ~3 s of JavaScript after the pull arrives (JSON parse and validation on Hermes), not yet profiled.
   - [ ] P4: one sample in 8 at 61 ms in one run; profile the remaining chain (save transaction, sync start competing with the refresh).
-- CI: ccache on iOS and a single iOS build (25d41a5), ccache rolled back on Android (b8e44c0, build failed under it). dev15 = b8e44c0 waits for CI; main is fast-forwarded only on green.
+- CI: one iOS build for both app copies (iOS build 54 -> 25 min). ccache was tried on both platforms and rolled back: on Android the build failed under it, on iOS it cached nothing (0 bytes after a full build) and cost 2 min to install. e2e: the iOS password field is not a secure field in e2e builds (iOS 26 offered to save it in a system sheet that covered the app); on Android CI the launcher is switched off (its ANR dialog covered the app).
 - [ ] B12 README, acceptance run, final verification
 - [ ] Acceptance A1–A15 results recorded (§1.11)
 - [ ] Mutation check recorded

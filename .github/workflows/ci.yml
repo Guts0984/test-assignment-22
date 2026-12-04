@@ -104,8 +104,9 @@ jobs:
           cores: 4
           ram-size: 4096M
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
-          # A slow CI VM can make the launcher ANR; its system dialog would cover the app.
-          script: adb shell settings put global hide_error_dialogs 1 && adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk && pnpm e2e:android
+          # A slow CI VM can make the launcher ANR, and its system dialog covers the app (dev19);
+          # the flows never use the home screen, so the launcher is switched off.
+          script: adb shell settings put global hide_error_dialogs 1 && node scripts/ci/android-no-launcher.mjs && adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk && pnpm e2e:android
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -140,31 +141,8 @@ jobs:
             jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           xcrun simctl boot "$id"
           xcrun simctl bootstatus "$id"
-      - name: Compiler cache
-        run: |
-          brew install ccache
-          echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
-          echo "CCACHE_MAXSIZE=3G" >> "$GITHUB_ENV"
-          echo "CCACHE_SLOPPINESS=clang_index_store,file_stat_matches,include_file_ctime,include_file_mtime,ivfsoverlay,pch_defines,modules,system_headers,time_macros" >> "$GITHUB_ENV"
-          echo "CCACHE_DEPEND=true" >> "$GITHUB_ENV"
-          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
-      # A new entry per commit, restored from the latest one: native code compiles only when it changed.
-      - uses: actions/cache/restore@v4
-        with:
-          path: ~/.ccache
-          key: ccache-${{ github.job }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-          restore-keys: |
-            ccache-${{ github.job }}-${{ hashFiles('pnpm-lock.yaml') }}-
-            ccache-${{ github.job }}-
       - name: Release build for the simulator, with its second copy
         run: pnpm e2e:build:ios
-      - run: ccache --show-stats
-      # Saved right after the build, so a failing test later on still keeps the compiled code.
-      - if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.ccache
-          key: ccache-${{ github.job }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
       - name: Install Maestro
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash

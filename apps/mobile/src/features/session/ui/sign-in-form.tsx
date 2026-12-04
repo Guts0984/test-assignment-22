@@ -36,10 +36,10 @@ export function SignInForm({ onDone }: { onDone: () => void }) {
           label={label}
           value={value}
           onChangeText={onChange}
-          secureTextEntry={secure}
-          // e2e builds only: iOS offers to save the password in a system sheet outside the app,
-          // which covers the next screen and which UI tests cannot reach. Real builds keep it.
-          {...(secure && env.appEnv === 'e2e' ? { textContentType: 'oneTimeCode' as const } : {})}
+          // e2e builds only: for a secure field iOS offers to save the password in a system sheet
+          // outside the app, which covers the next screen and UI tests cannot reach (marking it a
+          // one-time code did not stop it on iOS 26). Every other build masks the password.
+          secureTextEntry={secure && env.appEnv !== 'e2e'}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType={name === 'email' ? 'email-address' : 'default'}
