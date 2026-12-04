@@ -708,8 +708,18 @@ Every commit: `pnpm verify` green locally (typecheck, lint, openapi:check from B
 - [x] B7 mobile foundation
 - [x] B8 mobile features
 - [ ] B9 adversarial completion, Maestro, CI e2e jobs, mutation check
-- [ ] B10 perf runner + baseline numbers
+- [x] B10 perf runner + baseline numbers (9d61249)
 - [ ] B11 optimizations (one commit each; list filled in as they land)
+  - [x] P5 pull applied in a constant number of SQLite statements (8c57086): 35.5 s -> 5.3 s, still over 4 s
+  - [x] P6 push answers settled in a constant number of statements (9bddf2e): 9.2 s -> 4.5 s
+  - [x] P9 compressed native libraries (97e0cb9): 32.2 MB -> 16.3 MB, passes
+  - [x] P6 WAL, body timeout, abort and quick retry on network back (498f6a0): 3.6 s / 4.0 s, JS 52 fps, passes
+  - [x] P4 table-scoped refresh, background lane, grouped settlement counts (2393f6d): 32-37 ms p50, p95 46-61 ms (at the 50 ms edge)
+  - [x] P10 pull through the (group_id, version) index (228e94f): 5.1 s / 11.5 s -> 1.2-1.5 s / 4.1-4.3 s, still far over 100 ms
+  - [ ] P10 next: Postgres now mostly waits on the api ("idle in transaction" 354 vs CPU 79 samples; api copies ~65 % CPU each, one Node thread each). The cost is ~30 Prisma round trips per sync on one thread per copy. Next: fewer round trips (one load statement, one write statement, snapshot from the batch instead of re-reading, pull without an interactive transaction) and/or several Node workers per api copy.
+  - [ ] P5 next: ~3 s of JavaScript after the pull arrives (JSON parse and validation on Hermes), not yet profiled.
+  - [ ] P4: one sample in 8 at 61 ms in one run; profile the remaining chain (save transaction, sync start competing with the refresh).
+- CI: ccache on iOS and a single iOS build (25d41a5), ccache rolled back on Android (b8e44c0, build failed under it). dev15 = b8e44c0 waits for CI; main is fast-forwarded only on green.
 - [ ] B12 README, acceptance run, final verification
 - [ ] Acceptance A1–A15 results recorded (§1.11)
 - [ ] Mutation check recorded

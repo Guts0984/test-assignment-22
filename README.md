@@ -202,8 +202,9 @@ cannot size `jsonb_to_recordset`, so it joined by scanning the whole table (157 
 pull. Changed: each group's rows are read through its `(group_id, version)` index in a `LATERAL`
 subquery, fenced with `OFFSET 0` (19.5 → 1.8 ms for one group). A new test covers what the rewrite
 must keep: a new phone gets no tombstones, a synced phone gets only the deletion since its cursor.
-Both were checked to fail with the condition removed. Left: Postgres and the two api copies are
-still CPU-bound when 200 pushes and pulls arrive within the same few milliseconds.
+Both were checked to fail with the condition removed. Left, measured the same way afterwards: Postgres
+now mostly waits on the api ("idle in transaction"), and each api copy runs its ~30 Prisma round
+trips per sync on one Node thread; that is the next bottleneck.
 
 **P9 release APK (arm64): 32.2 MB → 16.3 MB (budget 30 MB).** Found by listing the APK
 (`unzip -lv`): the native libraries were stored uncompressed, about 21 MB of the 32. Changed:
