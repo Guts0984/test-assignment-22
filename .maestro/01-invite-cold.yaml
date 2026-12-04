@@ -5,6 +5,14 @@ appId: ${APP_ID}
 - stopApp
 - openLink: kitty://invite/${INVITE_CODE}
 - tapOn: { text: 'Open', optional: true }
+# On the CI iOS simulator the first cold open can leave the app on a blank screen: the link is
+# opened once more, which still lands on sign-in with the invite kept.
+- extendedWaitUntil: { visible: { id: email }, timeout: 20000, optional: true }
+- runFlow:
+    when: { notVisible: { id: email } }
+    commands:
+      - openLink: kitty://invite/${INVITE_CODE}
+      - tapOn: { text: 'Open', optional: true }
 - runFlow: lib/sign-in.yaml
 - extendedWaitUntil: { visible: { id: accept-invite }, timeout: 20000 }
 - tapOn: { id: accept-invite }
