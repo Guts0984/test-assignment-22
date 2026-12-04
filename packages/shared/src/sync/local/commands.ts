@@ -195,6 +195,18 @@ export const priorSettlements = async (
     'n',
   );
 
+/** `priorSettlements` for every pair of the group at once, keyed `from>to`. */
+export const settlementCounts = async (db: Sql, groupId: string): Promise<Map<string, number>> =>
+  new Map(
+    (
+      await db.query(
+        `SELECT from_user, to_user, count(*) AS n FROM settlements WHERE group_id = ?
+          GROUP BY from_user, to_user`,
+        [groupId],
+      )
+    ).map((r) => [`${text(r, 'from_user')}>${text(r, 'to_user')}`, int(r, 'n')]),
+  );
+
 export const deleteSettlement = ({ db, newId }: Deps, settlementId: string): Promise<void> =>
   db.transaction(async (tx) => {
     const row = (

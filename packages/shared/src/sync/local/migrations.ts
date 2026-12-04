@@ -35,6 +35,15 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     `CREATE TABLE uploads (id TEXT PRIMARY KEY, group_id TEXT NOT NULL, expense_id TEXT NOT NULL,
        path TEXT NOT NULL, state TEXT NOT NULL)`,
   ],
+  [
+    // The expense list in its display order, without sorting the group on every refresh.
+    `CREATE INDEX expenses_list ON expenses (group_id, date DESC, created_at DESC, id)
+       WHERE deleted = 0`,
+  ],
+  [
+    // Payments already recorded between two people, read with every who-pays-whom.
+    `CREATE INDEX settlements_pair ON settlements (group_id, from_user, to_user)`,
+  ],
 ];
 
 export const migrate = async (db: SqlPort): Promise<void> => {

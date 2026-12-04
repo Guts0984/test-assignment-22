@@ -1,4 +1,4 @@
-import { priorSettlements } from '@kitty/shared/sync/local/commands';
+import { settlementCounts } from '@kitty/shared/sync/local/commands';
 import { readBalances } from '@kitty/shared/sync/local/queries';
 import { settleUp, type Transfer } from '@kitty/shared/money/settle-up';
 import type { Sql } from '@kitty/shared/sync/local/port';
@@ -13,14 +13,13 @@ export type Balances = {
 
 export const readGroupBalances = async (db: Sql, groupId: string): Promise<Balances> => {
   const balances = await readBalances(db, groupId);
-  const transfers: Suggestion[] = [];
-  for (const transfer of settleUp(balances)) {
-    const priorCount = await priorSettlements(db, groupId, transfer.from, transfer.to);
-    transfers.push({ ...transfer, priorCount });
-  }
+  const counts = await settlementCounts(db, groupId);
   return {
     net: [...balances].map(([userId, netMinor]) => ({ userId, netMinor })),
-    transfers,
+    transfers: settleUp(balances).map((transfer) => ({
+      ...transfer,
+      priorCount: counts.get(`${transfer.from}>${transfer.to}`) ?? 0,
+    })),
   };
 };
 

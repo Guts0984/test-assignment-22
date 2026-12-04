@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-03T20:45:37.963Z",
-  "commit": "9d61249",
+  "at": "2026-12-04T00:10:39.983Z",
+  "commit": "1b39df1",
   "device": {
     "avd": "kitty_pixel7_api35",
     "cores": 4,
@@ -15,43 +15,21 @@
       "unit": "s",
       "kind": "max",
       "budget": 10,
-      "p50": 4.06159336,
-      "p95": 4.06159336,
-      "result": "pass",
+      "p50": 22.417433394,
+      "p95": 22.417433394,
+      "result": "FAIL",
       "n": 1
     },
     {
-      "process": 5,
-      "name": "First sync: ready",
+      "process": 4,
+      "name": "Add expense: balances and who-pays-whom",
       "unit": "ms",
       "kind": "max",
-      "budget": 4000,
-      "p50": 5337.5,
-      "p95": 5342.3,
+      "budget": 50,
+      "p50": 32.3,
+      "p95": 60.8,
       "result": "FAIL",
-      "n": 3
-    },
-    {
-      "process": 5,
-      "name": "First sync: server response (gzip)",
-      "unit": "MB",
-      "kind": "max",
-      "budget": 1,
-      "p50": 0.717008,
-      "p95": 0.717008,
-      "result": "pass",
-      "n": 3
-    },
-    {
-      "process": 5,
-      "name": "First sync: app memory (PSS peak)",
-      "unit": "MB",
-      "kind": "max",
-      "budget": 250,
-      "p50": 204.76953125,
-      "p95": 205.212890625,
-      "result": "pass",
-      "n": 3
+      "n": 8
     },
     {
       "process": 6,
@@ -59,9 +37,9 @@
       "unit": "ms",
       "kind": "max",
       "budget": 5000,
-      "p50": 4474,
-      "p95": 5907,
-      "result": "FAIL",
+      "p50": 3589,
+      "p95": 4031,
+      "result": "pass",
       "n": 3
     },
     {
@@ -81,8 +59,8 @@
       "unit": "fps",
       "kind": "min",
       "budget": 50,
-      "p50": 51.34596211365902,
-      "p95": 50.148957298907646,
+      "p50": 52.26824457593688,
+      "p95": 51.92878338278932,
       "result": "pass",
       "n": 3
     }

@@ -8,7 +8,7 @@ const VERBS = { created: 'added', updated: 'changed', deleted: 'deleted' } as co
 const NOUNS = { expense: 'an expense', settlement: 'a payment', member: 'a member' } as const;
 
 export function HistoryFeed({ groupId, currency }: { groupId: string; currency: Currency }) {
-  const history = useLocalQuery(['history', groupId], (db) => listHistory(db, groupId));
+  const history = useLocalQuery(['history', groupId], (db) => listHistory(db.background, groupId));
   const members = useLocalQuery(['members', groupId], (db) => listMembers(db, groupId));
   const nameOf = (id: string) => memberName(members.data ?? [], id);
 

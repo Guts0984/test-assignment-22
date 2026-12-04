@@ -168,6 +168,31 @@ two app bugs on the way:
   Tests: a body that never ends is aborted by the timeout and by the network coming back, and a
   reset schedule retries after 500 ms. Each was checked to fail without its fix.
 
+**P4 add expense → balances and who-pays-whom fresh: 157 → 32–37 ms p50, 209 → 46–61 ms p95
+(budget 50 ms; at the edge: one run passed with 46 ms, the next had one of 8 saves at 61 ms).** Found with the perf build's slow-statement log (`KITTY_PERF sql` with device
+timestamps) laid over the `balances-update` marks. The write itself was quick; the time went to
+what the screen read afterwards:
+1. The 6 500-row expense list was read again after every committed write, sync bookkeeping
+   included (outbox attempts, push answers): five list reads of ~45 ms after one save.
+2. Who-pays-whom ran one `count(*)` over `settlements` per suggested transfer, a full scan of
+   ~30 ms each with no index, awaited one after another.
+3. Each list read slipped into the gap between two of those awaited statements on the one
+   SQLite connection.
+
+Changed:
+- The SQLite port notes which tables every committed task wrote. The whole-group lists are read
+  again only when one of their tables changed; the small queries first, then the lists, with
+  writes during a refresh folded into one more.
+- Long list reads go on a background lane that starts only after a macrotask with nothing else
+  queued.
+- The settlement counts are one grouped query over a new `(group_id, from_user, to_user)` index.
+- The list's sort has its own partial index, and the list reads the rate status with
+  `json_extract` instead of parsing every row's JSON on the JS thread.
+
+Tests cover each of these: lane order and no lost task when the lane wakes during a short read,
+tables announced only for committed writes, and lists left alone for outbox-only writes. Each
+test was checked to fail with its protection removed.
+
 **P9 release APK (arm64): 32.2 MB → 16.3 MB (budget 30 MB).** Found by listing the APK
 (`unzip -lv`): the native libraries were stored uncompressed, about 21 MB of the 32. Changed:
 `useLegacyPackaging` in expo-build-properties, so the `.so` files are compressed in the APK and

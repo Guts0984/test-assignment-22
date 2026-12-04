@@ -57,7 +57,7 @@ const keyOf = (item: ExpenseRow): string => item.id;
 
 export function ExpenseList(props: { groupId: string; onOpen: (expenseId: string) => void }) {
   const { data = [], isPending } = useLocalQuery(['expenses', props.groupId], (db) =>
-    listExpenses(db, props.groupId),
+    listExpenses(db.background, props.groupId),
   );
   const { onOpen } = props;
   const list = useRef<FlashListRef<ExpenseRow>>(null);

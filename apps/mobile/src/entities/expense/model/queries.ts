@@ -40,14 +40,15 @@ const listRow = (r: Row): ExpenseRow => ({
   date: text(r, 'date'),
   amountMinor: int(r, 'amount_minor'),
   currency: text(r, 'currency') as Currency,
-  ratePending: (JSON.parse(text(r, 'fx_json')) as Fx).status === 'pending',
+  ratePending: int(r, 'rate_pending') === 1,
   pending: int(r, 'pending') === 1,
   conflicted: int(r, 'conflicted') === 1,
 });
 
 export const listExpenses = async (db: Sql, groupId: string): Promise<ExpenseRow[]> => {
   const rows = await db.query(
-    `SELECT e.id, e.title, e.category, e.date, e.amount_minor, e.currency, e.fx_json, e.pending,
+    `SELECT e.id, e.title, e.category, e.date, e.amount_minor, e.currency, e.pending,
+            json_extract(e.fx_json, '$.status') = 'pending' AS rate_pending,
             EXISTS (SELECT 1 FROM conflicts c WHERE c.entity_id = e.id) AS conflicted
        FROM expenses e WHERE e.group_id = ? AND e.deleted = 0
       ORDER BY e.date DESC, e.created_at DESC, e.id`,

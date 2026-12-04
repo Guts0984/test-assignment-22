@@ -14,6 +14,7 @@ import { Screen, Txt, useColors } from '@/shared/ui/kit';
 import { backgroundUpload } from '../../../modules/background-upload';
 import { perfCommands } from '../perf';
 import { askPermission, listenForTaps, pushRegistration } from '../push/notifications';
+import { createRefresher } from './refresh';
 import { createServices } from './create-services';
 import { files } from './files';
 import { rememberLink, takeLink } from './pending-link';
@@ -49,7 +50,7 @@ function Navigation({ services }: { services: Services }) {
   const client = useQueryClient();
   const colors = useColors();
 
-  useEffect(() => services.db.subscribe(() => void client.invalidateQueries()), [services, client]);
+  useEffect(() => services.db.subscribe(createRefresher(client)), [services, client]);
   useEffect(() => startTriggers(services, env.wsUrl), [services]);
   useEffect(
     () =>

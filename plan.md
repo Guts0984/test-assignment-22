@@ -323,6 +323,7 @@ No technology named by CLAUDE.md is forbidden by the assignment, so no block was
 | A76 | P3 flings | `input swipe` of 60 ms (a full-speed fling; 40 ms registers as no move), 0.6 s apart so the momentum carries, until the in-app probe reports the list's last row, then the same back to the first row. |
 | A77 | CI emulator dialogs | The CI emulator hides system error dialogs (`hide_error_dialogs`): on a slow runner the launcher's "isn't responding" dialog once covered the app and failed flow 1. A hang of the app itself still fails the flow's waits. |
 | A78 | P6 network cut | Process 6 ("the network came back") cuts the phone's own network with Android airplane mode, so the app hears the OS network event as a real phone does; the clock starts when airplane mode is switched off, so the OS reconnecting counts against the app. Cutting the server side with Toxiproxy (still used by every e2e flow, as iOS has no airplane mode) measured the socket retry timer instead. |
+| A79 | Screen refresh after a local write | The SQLite port notes which tables each committed task wrote and announces them. Small queries (group header, balances, notices) re-read after every write; the whole-group lists (expenses, history) only when a table they read was written, so sync bookkeeping (outbox attempts) never re-reads 5 000 rows. Long list reads go on a background lane that starts only after a macrotask with nothing else queued, so a series of short reads is not split by a 45 ms list read. Found with the perf build's slow-SQL log on process 4. |
 
 ---
 
