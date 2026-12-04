@@ -33,7 +33,9 @@ export const createSyncController = (deps: {
   onSynced: (revoked: readonly string[]) => Promise<void>;
   retryMs?: readonly number[];
 }) => {
-  const delays = deps.retryMs ?? [2_000, 5_000, 15_000, 60_000];
+  // The first retry is quick: right after the OS reports the network back, the first attempt can
+  // still fail while the new network settles.
+  const delays = deps.retryMs ?? [500, 2_000, 5_000, 15_000, 60_000];
   const listeners = new Set<() => void>();
   let status: SyncStatus = 'idle';
   let failures = 0;
@@ -70,6 +72,11 @@ export const createSyncController = (deps: {
 
   return {
     request,
+    /** The network is back: retry on the quick schedule again, starting now. */
+    networkBack: (): Promise<void> => {
+      failures = 0;
+      return request();
+    },
     status: (): SyncStatus => status,
     subscribe: (listener: () => void) => {
       listeners.add(listener);

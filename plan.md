@@ -322,6 +322,7 @@ No technology named by CLAUDE.md is forbidden by the assignment, so no block was
 | A75 | nginx log in perf | Docker Desktop's full `docker logs` read stops at the end of the first log file, so after enough traffic new nginx lines never appear (P5 bytes and P6 requests read 0). `pnpm perf` marks a point on the Docker VM's own clock, reads the log from the end (`--tail`, with daemon timestamps) and keeps lines at or after the mark; a scenario with no matching request fails instead of reporting 0. |
 | A76 | P3 flings | `input swipe` of 60 ms (a full-speed fling; 40 ms registers as no move), 0.6 s apart so the momentum carries, until the in-app probe reports the list's last row, then the same back to the first row. |
 | A77 | CI emulator dialogs | The CI emulator hides system error dialogs (`hide_error_dialogs`): on a slow runner the launcher's "isn't responding" dialog once covered the app and failed flow 1. A hang of the app itself still fails the flow's waits. |
+| A78 | P6 network cut | Process 6 ("the network came back") cuts the phone's own network with Android airplane mode, so the app hears the OS network event as a real phone does; the clock starts when airplane mode is switched off, so the OS reconnecting counts against the app. Cutting the server side with Toxiproxy (still used by every e2e flow, as iOS has no airplane mode) measured the socket retry timer instead. |
 
 ---
 

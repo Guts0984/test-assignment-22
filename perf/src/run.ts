@@ -124,7 +124,9 @@ const ctx: Context = {
 await measure(9, 'Size', async () => size(apks.size));
 // Process 5 installs and signs in; the later phone processes use what it synced.
 if (phone && keep) device.update(apks.perf);
-else if (phone) await measure(5, 'First sync', () => firstSync(ctx, wanted(5) ? 3 : 1));
+else if (phone && wanted(5)) await measure(5, 'First sync', () => firstSync(ctx, 3));
+// The other phone processes need the fresh install and the synced group even when 5 is not wanted.
+else if (phone) await firstSync(ctx, 1);
 let golden: number | undefined;
 if (phone)
   golden = await goldenOnHermes(ctx).catch((error: unknown) => (log(String(error)), undefined));

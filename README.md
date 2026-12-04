@@ -155,6 +155,19 @@ notices, one batched re-materialization), with the same effect as one by one, pu
 groups included; a test requires identical tables for both. Measured on the same build as the P5
 change, which also shortens the pull that ends a catch-up.
 
+**P6 catch-up, second step: 4.5 s → 3.6 s p50, 5.9 s → 4.0 s p95 (budget 5 s, passes; JS 52 fps,
+budget 50).** Measured with the phone's own network cut (airplane mode, A78), which also exposed
+two app bugs on the way:
+- Each local commit rewrote pages with several fsyncs (~25 ms per save, 500 saves while offline).
+  The phone's SQLite now runs in WAL mode with `synchronous = NORMAL`. Killing the app loses
+  nothing; only an OS crash or power loss can drop the last commits.
+- An answer cut off by the network drop hung forever: the 15 s timeout covered the headers but
+  not the body, and every later sync joined the hung one. The timeout now covers the body. When
+  the OS reports the network back, requests sent before the drop are aborted and the retry
+  schedule starts again at 500 ms; it no longer waits out the 15 s step reached while offline.
+  Tests: a body that never ends is aborted by the timeout and by the network coming back, and a
+  reset schedule retries after 500 ms. Each was checked to fail without its fix.
+
 **P9 release APK (arm64): 32.2 MB → 16.3 MB (budget 30 MB).** Found by listing the APK
 (`unzip -lv`): the native libraries were stored uncompressed, about 21 MB of the 32. Changed:
 `useLegacyPackaging` in expo-build-properties, so the `.so` files are compressed in the APK and

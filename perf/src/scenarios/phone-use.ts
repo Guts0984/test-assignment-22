@@ -68,20 +68,30 @@ export const addExpense = async (ctx: Context, runs: number): Promise<Metric> =>
   return metric(4, 'Add expense: balances and who-pays-whom', 'ms', 'max', 50, samples);
 };
 
-/** Process 6: 500 changes made offline, then the network comes back. */
+/**
+ * Process 6: 500 changes made offline, then the network comes back. The phone's own network is
+ * cut (airplane mode), so it hears that the network is back as a real phone does; the clock
+ * starts when airplane mode is switched off, so the OS reconnecting counts against the app.
+ */
 export const catchUp = async (ctx: Context, runs: number): Promise<Metric[]> => {
   const { device, stack } = ctx;
+  await stack.network(true);
   const times: number[] = [];
   const requests: number[] = [];
   const fps: number[] = [];
   for (let i = 0; i < runs; i += 1) {
-    await stack.network(false);
+    device.airplane(true);
     device.clearLog();
     device.link(`kitty://perf/offline-changes?group=${ctx.groupId}&n=500`);
-    await device.waitFor((l) => l.name === 'offline-created', 180_000, 'offline-created');
+    await device
+      .waitFor((l) => l.name === 'offline-created', 180_000, 'offline-created')
+      .catch((error: unknown) => {
+        device.airplane(false);
+        throw error;
+      });
     const since = stack.nginxMark();
     device.note('net-up');
-    await stack.network(true);
+    device.airplane(false);
     const up = await device.waitFor((l) => l.name === 'net-up', 10_000, 'net-up');
     const done = await device.waitFor((l) => l.name === 'outbox-empty', 120_000, 'outbox-empty');
     const pushes = stack.nginxAfter(since).filter((e) => e.path === '/sync/push').length;

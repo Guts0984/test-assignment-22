@@ -60,6 +60,9 @@ export const createDevice = () => {
     pss,
     sampleMemory,
     clearLog: () => void adb('logcat', '-c'),
+    /** The phone's own network: the OS tells the app when it comes back (NetInfo). */
+    airplane: (on: boolean) =>
+      void shell(`cmd connectivity airplane-mode ${on ? 'enable' : 'disable'}`),
     /** A line in the device log at the device's current time. */
     note: (name: string) => void shell(`log -t KITTY_PERF ${name}`),
     stop: () => void shell(`am force-stop ${PKG}`),
