@@ -155,6 +155,12 @@ notices, one batched re-materialization), with the same effect as one by one, pu
 groups included; a test requires identical tables for both. Measured on the same build as the P5
 change, which also shortens the pull that ends a catch-up.
 
+**P9 release APK (arm64): 32.2 MB → 16.3 MB (budget 30 MB).** Found by listing the APK
+(`unzip -lv`): the native libraries were stored uncompressed, about 21 MB of the 32. Changed:
+`useLegacyPackaging` in expo-build-properties, so the `.so` files are compressed in the APK and
+extracted at install. Paid with install-time extraction and a little more space on the device
+after install; start-up is not affected (P5 is measured on the same build).
+
 ## Sync protocol
 
 **On the phone** (SQLite, `packages/shared/src/sync/local/migrations.ts`): groups, members,

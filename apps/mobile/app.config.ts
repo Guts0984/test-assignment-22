@@ -43,6 +43,9 @@ const config: ExpoConfig = {
           usesCleartextTraffic: cleartext,
           enableMinifyInReleaseBuilds: true,
           enableShrinkResourcesInReleaseBuilds: true,
+          // Native libraries compressed in the APK (about 21 MB stored as is otherwise): a smaller
+          // download, paid for with the libraries extracted on the device at install.
+          useLegacyPackaging: true,
         },
       },
     ],
