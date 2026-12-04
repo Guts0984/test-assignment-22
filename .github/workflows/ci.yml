@@ -187,6 +187,10 @@ jobs:
           curl -fsSL https://get.maestro.mobile.dev | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       - run: pnpm e2e:ios
+        env:
+          # Changing the text size makes the simulator relaunch its UI; on the CI Mac the
+          # Maestro driver then needs longer than its default to start (flow 06).
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000'
       - if: always()
         uses: actions/upload-artifact@v4
         with:
